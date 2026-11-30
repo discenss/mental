@@ -317,7 +317,8 @@ struct Marker: Codable, Identifiable, Sendable {
 
 /// Результат самопроверки. Баллы скрыты намеренно (§16) — бэкенд их не отдаёт.
 struct SelfcheckResult: Codable, Sendable {
-    let zone: Zone
+    /// nil — зоны нет (у программы нет самопроверки с зонами, бэкенд отдал UNKNOWN), см. #57.
+    let zone: Zone?
     let week: Int?
     let userText: String?
     let recommendation: String?
@@ -333,7 +334,7 @@ struct SelfcheckResult: Codable, Sendable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        zone = try c.decode(Zone.self, forKey: .zone)
+        zone = try Zone.lenient(from: c, forKey: .zone)
         week = try c.decodeIfPresent(Int.self, forKey: .week)
         userText = try c.decodeIfPresent(String.self, forKey: .userText)
         recommendation = try c.decodeIfPresent(String.self, forKey: .recommendation)
@@ -404,9 +405,18 @@ struct EnrollmentStatusResponse: Codable, Sendable {
 
 struct WeekZone: Codable, Identifiable, Sendable {
     let week: Int
-    let zone: Zone
+    let zone: Zone?
 
     var id: Int { week }
+}
+
+extension WeekZone {
+    /// В extension — чтобы остался memberwise-инициализатор.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        week = try c.decode(Int.self, forKey: .week)
+        zone = try Zone.lenient(from: c, forKey: .zone)
+    }
 }
 
 struct WeekTitle: Codable, Identifiable, Sendable {

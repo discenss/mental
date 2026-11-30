@@ -173,14 +173,16 @@ struct SelfcheckView: View {
     private func resultScreen(_ result: SelfcheckResult) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: t.spacing.xl) {
-                HStack(spacing: t.spacing.m) {
-                    Circle()
-                        .fill(t.zoneColor(result.zone))
-                        .frame(width: 14, height: 14)
-                        .accessibilityHidden(true)
-                    Text(L10n(result.zone.titleKey))
-                        .font(t.font.titleM)
-                        .foregroundStyle(t.ink)
+                if let zone = result.zone {
+                    HStack(spacing: t.spacing.m) {
+                        Circle()
+                            .fill(t.zoneColor(zone))
+                            .frame(width: 14, height: 14)
+                            .accessibilityHidden(true)
+                        Text(L10n(zone.titleKey))
+                            .font(t.font.titleM)
+                            .foregroundStyle(t.ink)
+                    }
                 }
 
                 if let text = result.userText {

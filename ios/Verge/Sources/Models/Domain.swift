@@ -55,6 +55,12 @@ enum Zone: String, Codable, Sendable {
         case .red:    return "circle.fill"
         }
     }
+
+    /// Зона из ответа API. Незнакомое значение (`UNKNOWN` — у недели нет интерпретации зоны)
+    /// означает «без зоны», а не ошибку разбора всего ответа: иначе падает весь экран (#57).
+    static func lenient<K: CodingKey>(from c: KeyedDecodingContainer<K>, forKey key: K) throws -> Zone? {
+        try c.decodeIfPresent(String.self, forKey: key).flatMap(Zone.init(rawValue:))
+    }
 }
 
 // MARK: - Состояние программы
