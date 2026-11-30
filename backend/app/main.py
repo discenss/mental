@@ -604,8 +604,12 @@ def selfcheck_questions(eid: int, uid: int | None = Depends(current_user_id),
         out.append({"q": q.q_index, "question": question_text, "options": base_texts})
     # маркеры идут блоком ПЕРЕД вопросами самопроверки: раз в неделю вместо ежедневных 10
     morning, evening = progression.get_markers(db, e, language=language)
+    # v2: заголовок и вводный текст вопросов недели (блок at=week_questions), маркеров нет
+    wq = next((b for b in (week.blocks or []) if b.get("at") == "week_questions"), None)
     return {"week": e.current_week, "questions": out,
-            "morning_markers": morning, "evening_markers": evening}
+            "morning_markers": morning, "evening_markers": evening,
+            "schema": week.module.schema_version,
+            "title": wq.get("title") if wq else None, "intro": wq.get("text") if wq else None}
 
 
 @app.post("/api/v1/enrollments/{eid}/selfcheck")

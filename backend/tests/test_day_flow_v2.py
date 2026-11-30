@@ -164,6 +164,7 @@ def test_week_questions_without_zones_and_final_test():
             q = client.get(f"/api/v1/enrollments/{eid}/selfcheck-questions", headers=h).json()
             assert len(q["questions"]) == 5 and q["questions"][0]["options"] == AGREE
             assert q["morning_markers"] == [] and q["evening_markers"] == []
+            assert q["schema"] == 2 and q["title"] == "Пять вопросов недели"
             r = client.post(f"/api/v1/enrollments/{eid}/selfcheck",
                             json={"answers": {"1": 4, "2": 0}}, headers=h)
             assert r.status_code == 200, r.text
