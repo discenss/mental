@@ -146,7 +146,8 @@ def get_today(db: Session, enrollment: m.Enrollment, *, today: _date | None = No
     # дата гейта — локальная дата ПОЛЬЗОВАТЕЛЯ, не серверного процесса (см. services/clock)
     today = today or clock.today_for(enrollment.user)
     if enrollment.status == "completed":
-        return {"status": "completed"}
+        mod = db.get(m.Module, enrollment.module_code)
+        return {"status": "completed", "schema": mod.schema_version if mod else 1}
     pending = pending_program_test(db, enrollment)
     if pending:
         return {"status": "program_test_due", "kind": pending, "week": enrollment.current_week}
