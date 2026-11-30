@@ -2,6 +2,7 @@
 
 Идемпотентно: перед загрузкой удаляет прежние строки того же модуля / весь интейк.
 Валидация структуры — по нормативу §20 (см. check_module).
+YAML со `schema: 2` (стандарт VERGE 2.0) проверяется и грузится в app.content_v2.
 """
 from __future__ import annotations
 
@@ -12,11 +13,14 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app import models as m
+from app import content_v2
 
 
 # ── валидация модуля (норматив §6/§20) ───────────────────────────────────────
 
 def check_module(data: dict) -> list[str]:
+    if content_v2.is_v2(data):
+        return content_v2.check_module(data)
     issues: list[str] = []
     weeks = data.get("weeks", [])
     if len(weeks) != 6:
@@ -140,15 +144,26 @@ def load_module(db: Session, yaml_path: str | Path, *, validate: bool = True) ->
         existing.name = mod["name"]
         existing.subtitle = mod.get("subtitle")
         existing.content_version = mod["content_version"]
-        existing.final_product_kind = mod["final_product_kind"]
-        existing.postmodule_kind = mod["postmodule_kind"]
+        existing.final_product_kind = mod.get("final_product_kind", "none")
+        existing.postmodule_kind = mod.get("postmodule_kind", "none")
         existing.passport = data.get("passport", {})
+        # поля v2 сбрасываем: при перезагрузке v1 они не должны остаться от прежней версии
+        existing.schema_version = 1
+        existing.source = existing.program_test = existing.blocks = None
     else:
         db.add(m.Module(
             code=code, name=mod["name"], subtitle=mod.get("subtitle"),
-            content_version=mod["content_version"], final_product_kind=mod["final_product_kind"],
-            postmodule_kind=mod["postmodule_kind"], passport=data.get("passport", {}),
+            content_version=mod["content_version"],
+            final_product_kind=mod.get("final_product_kind", "none"),
+            postmodule_kind=mod.get("postmodule_kind", "none"), passport=data.get("passport", {}),
+            schema_version=1,
         ))
+
+    if content_v2.is_v2(data):
+        db.flush()
+        content_v2.load_content(db, data, code, cache_snapshot)
+        db.commit()
+        return code
 
     markers = data.get("markers", {})
     for phase in ("morning", "evening"):
@@ -295,6 +310,8 @@ def load_module_translation(db: Session, yaml_path: str | Path, language: str | 
     module = db.get(m.Module, code)
     if module is None:
         raise ValueError(f"модуль {code} ещё не загружен — сначала load_module (ru-файл)")
+    if module.schema_version == content_v2.SCHEMA_VERSION:
+        raise ValueError(f"модуль {code} в схеме v2 — формат переводов для v2 ещё не определён")
 
     _replace_translation(db, m.ModuleTranslation, language,
                         {"name": mod.get("name"), "subtitle": mod.get("subtitle"),
