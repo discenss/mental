@@ -152,6 +152,8 @@ def test_day_steps_v2_shape_and_text_parts():
     assert [s["kind"] for s in ev7["steps"]] == ["free_text", "free_text", "info"]
     assert ev7["steps"][-1]["block_kind"] == "week_end"
     assert _close(eid, h, task_status=None)["status"] == "selfcheck_due"
+    due = _steps(eid, h)
+    assert (due["status"], due["schema"]) == ("selfcheck_due", 2)
 
 
 def test_week_questions_without_zones_and_final_test():

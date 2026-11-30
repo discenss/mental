@@ -151,7 +151,9 @@ def get_today(db: Session, enrollment: m.Enrollment, *, today: _date | None = No
     if pending:
         return {"status": "program_test_due", "kind": pending, "week": enrollment.current_week}
     if enrollment.status == "selfcheck_due":
-        return {"status": "selfcheck_due", "week": enrollment.current_week}
+        # schema — чтобы клиент подписал экран: v1 «самопроверка», v2 «вопросы недели»
+        return {"status": "selfcheck_due", "week": enrollment.current_week,
+                "schema": 2 if is_v2(db, enrollment) else 1}
 
     entry = _current_entry(db, enrollment)
     opened = entry is not None and entry.morning_done
