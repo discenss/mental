@@ -374,7 +374,10 @@ def enrollment_status(eid: int, uid: int | None = Depends(current_user_id),
             "status": e.status, "week": e.current_week, "day": e.current_day, "mode": e.mode,
             "total_weeks": 6, "total_days": 7, "days_completed": days_done,
             "days_total": 42, "started_at": e.started_at.isoformat() if e.started_at else None,
-            "weeks": [{"week": z.week_n, "zone": z.zone} for z in zones],
+            # v2: зон нет (стандарт VERGE 2.0 §7) — неделя пройдена, zone = null
+            "weeks": [{"week": z.week_n, "zone": None if z.zone == "NONE" else z.zone}
+                      for z in zones],
+            "schema": mod.schema_version if mod else 1,
             "week_titles": week_titles}
 
 
@@ -617,6 +620,29 @@ def selfcheck(eid: int, payload: dict = Body(...),
                                      evening=payload.get("evening"))
     r.pop("core_score", None); r.pop("flags", None)
     return r
+
+
+@app.get("/api/v1/enrollments/{eid}/program-test")
+def program_test(eid: int, uid: int | None = Depends(current_user_id),
+                 db: Session = Depends(get_db)):
+    """v2: входной (перед неделей 1) или финальный (после недели 6) тест программы.
+    Вопросы одни и те же; `kind` говорит, какой сейчас. 409 — тест сейчас не ожидается."""
+    try:
+        return progression.get_program_test(db, _enrollment(db, eid, uid))
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+
+
+@app.post("/api/v1/enrollments/{eid}/program-test")
+def program_test_submit(eid: int, payload: dict = Body(...),
+                        uid: int | None = Depends(current_user_id),
+                        db: Session = Depends(get_db)):
+    """{answers: {"T1": idx, ...}} — пропуски допустимы. Баллов и выводов нет (§7)."""
+    try:
+        return progression.submit_program_test(db, _enrollment(db, eid, uid),
+                                               payload.get("answers") or {})
+    except ValueError as e:
+        raise HTTPException(422, str(e))
 
 
 @app.get("/api/v1/enrollments/{eid}/final-product/template")
