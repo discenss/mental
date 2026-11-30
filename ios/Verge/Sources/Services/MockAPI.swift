@@ -23,6 +23,7 @@ final class MockAPI: RidgeAPIProtocol, @unchecked Sendable {
     private(set) var lastSelfcheckAnswers: [Int: Int] = [:]
     private(set) var lastSelfcheckMorning: [Int: Int] = [:]
     private(set) var updateSettingsCallCount = 0
+    private(set) var lastCloseDayReflection: [String]?
 
     private func checkError() throws {
         if let errorToThrow { throw errorToThrow }
@@ -111,6 +112,7 @@ final class MockAPI: RidgeAPIProtocol, @unchecked Sendable {
                   quizAnswer: String?, reflection: [String]) async throws -> CloseDayResponse {
         try checkError()
         closeDayCallCount += 1
+        lastCloseDayReflection = reflection
         if let closeDayResult { return closeDayResult }
         return try MockAPI.decode(#"{"status":"active","week":1,"day":2}"#)
     }

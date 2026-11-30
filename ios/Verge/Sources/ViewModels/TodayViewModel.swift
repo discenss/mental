@@ -156,7 +156,10 @@ final class TodayViewModel: ObservableObject {
                 taskStatus: taskStatus,
                 taskAnswer: taskAnswer.isEmpty ? nil : taskAnswer,
                 quizAnswer: quizAnswer,
-                reflection: reflections.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty })
+                // Все ответы по позициям, включая пустые: бэкенд сопоставляет ответ с вопросом
+                // по индексу и пустые сам пропускает. Фильтр здесь сдвигал ответ на второй
+                // вопрос под первый, если первый оставили пустым (#45).
+                reflection: reflections)
             if result.alreadyClosed == true {
                 // день уже закрывали — не ошибка, просто обновляем экран
                 await performLoad()

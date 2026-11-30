@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import Ridge
+@testable import Verge
 
 /// Тесты декодирования и логики ViewModel'ей.
 ///
@@ -273,6 +273,19 @@ struct TodayViewModelTests {
         await vm.refresh()
         #expect(vm.error != nil)
         #expect(vm.error?.requiresSignOut == false)
+    }
+
+    @Test("Рефлексия уходит по позициям: пустой первый ответ не сдвигает второй (#45)")
+    func reflectionsKeepPositions() async throws {
+        let mock = MockAPI()
+        mock.enrollmentsResult = activeEnrollment
+        mock.dayResponse = try JSONDecoder().decode(
+            DayResponse.self, from: Data(MockAPI.eveningDayJSON.utf8))
+        let vm = makeVM(mock)
+        await vm.refresh()
+        vm.reflections = ["", "ответ на второй", ""]
+        _ = await vm.closeDay()
+        #expect(mock.lastCloseDayReflection == ["", "ответ на второй", ""])
     }
 
     @Test("Число ячеек рефлексии равно числу вопросов")
