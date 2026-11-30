@@ -1,5 +1,6 @@
 name: Отзыв бета-тестера
 description: Находка или пожелание из бета-тестирования
+title: "[beta] "
 labels: [beta-feedback]
 body:
   - type: textarea

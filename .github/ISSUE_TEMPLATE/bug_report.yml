@@ -1,5 +1,6 @@
 name: Баг
 description: Что-то работает не так
+title: "[bug] "
 labels: [bug]
 body:
   - type: dropdown
