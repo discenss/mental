@@ -342,6 +342,9 @@ def user_enrollments(payload: dict = Body(...), uid: int | None = Depends(curren
     return {"enrollments": out}
 
 
+KNOWN_ZONES = {"GREEN", "YELLOW", "RED"}
+
+
 @app.get("/api/v1/enrollments/{eid}/status")
 def enrollment_status(eid: int, uid: int | None = Depends(current_user_id),
                       db: Session = Depends(get_db)):
@@ -374,7 +377,9 @@ def enrollment_status(eid: int, uid: int | None = Depends(current_user_id),
             "status": e.status, "week": e.current_week, "day": e.current_day, "mode": e.mode,
             "total_weeks": 6, "total_days": 7, "days_completed": days_done,
             "days_total": 42, "started_at": e.started_at.isoformat() if e.started_at else None,
-            "weeks": [{"week": z.week_n, "zone": z.zone} for z in zones],
+            # зона только из известных; UNKNOWN (у недели нет интерпретации зоны) → null (#57)
+            "weeks": [{"week": z.week_n, "zone": z.zone if z.zone in KNOWN_ZONES else None}
+                      for z in zones],
             "week_titles": week_titles}
 
 

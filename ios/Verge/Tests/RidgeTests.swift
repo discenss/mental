@@ -33,6 +33,17 @@ struct DecodingTests {
         #expect(active.session == .morning)
     }
 
+    @Test("Незнакомая зона недели не роняет «Путь» и результат самопроверки (#57)")
+    func unknownZoneIsNil() throws {
+        let status: EnrollmentStatusResponse = try decode(
+            #"{"module":"ANX","name":"Тревога","status":"active","week":3,"day":2,"#
+            + #""weeks":[{"week":1,"zone":"UNKNOWN"},{"week":2,"zone":null},{"week":3,"zone":"RED"}]}"#)
+        #expect(status.weeks.map(\.zone) == [nil, nil, .red])
+
+        let result: SelfcheckResult = try decode(#"{"zone":"UNKNOWN","criticals":[]}"#)
+        #expect(result.zone == nil)
+    }
+
     @Test("Отсутствующий steps не ломает декодирование")
     func missingStepsIsEmpty() throws {
         // старый бэкенд (или /today вместо /day-steps) поля steps не отдаёт вовсе
