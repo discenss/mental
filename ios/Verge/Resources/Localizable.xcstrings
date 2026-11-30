@@ -2101,6 +2101,28 @@
         }
       }
     },
+    "today.weekQuestionsDueBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пять вопросов о том, как прошла неделя. Без оценок — ответы просто сохраняются."
+          }
+        }
+      }
+    },
+    "today.weekQuestionsStart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ответить на вопросы недели"
+          }
+        }
+      }
+    },
     "today.weekResult" : {
       "extractionState" : "manual",
       "localizations" : {

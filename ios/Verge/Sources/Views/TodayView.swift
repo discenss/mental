@@ -213,7 +213,7 @@ struct TodayView: View {
             } else if day.isProgramTestDue {
                 programTestDueState(kind: day.testKind ?? .entry)
             } else if day.isSelfcheckDue {
-                selfcheckDueState(week: day.week ?? 0)
+                selfcheckDueState(week: day.week ?? 0, isV2: day.schema >= 2)
             } else if vm.isDoneToday {
                 doneTodayState
             } else {
@@ -228,7 +228,8 @@ struct TodayView: View {
                        message: "today.completedBody")
     }
 
-    private func selfcheckDueState(week: Int) -> some View {
+    /// v1 — самопроверка с зонами; v2 — «пять вопросов недели» без оценок.
+    private func selfcheckDueState(week: Int, isV2: Bool) -> some View {
         // Заголовок содержит номер недели, поэтому собираем строку сами:
         // интерполяция внутрь LocalizedStringKey испортила бы сам ключ.
         let title = L10n("today.selfcheckDue").format(week)
@@ -242,11 +243,13 @@ struct TodayView: View {
                     .font(t.font.titleS)
                     .foregroundStyle(t.ink)
                     .multilineTextAlignment(.center)
-                Text("today.selfcheckDueBody")
+                Text(isV2 ? "today.weekQuestionsDueBody" : "today.selfcheckDueBody")
                     .font(t.font.body)
                     .foregroundStyle(t.inkMuted)
                     .multilineTextAlignment(.center)
-                AccentButton(title: "today.selfcheckStart") { showSelfcheck = true }
+                AccentButton(title: isV2 ? "today.weekQuestionsStart" : "today.selfcheckStart") {
+                    showSelfcheck = true
+                }
                     .padding(.top, t.spacing.xs)
             }
             .frame(maxWidth: .infinity)

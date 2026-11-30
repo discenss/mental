@@ -55,6 +55,14 @@ struct ContentV2DecodingTests {
         #expect(!final.isActive && !final.isSelfcheckDue)
     }
 
+    @Test("Неделя ждёт вопросов: schema отличает v2 от самопроверки v1")
+    func selfcheckDueSchema() throws {
+        let v2: DayResponse = try decode(#"{"status":"selfcheck_due","week":1,"schema":2,"steps":[]}"#)
+        #expect(v2.isSelfcheckDue && v2.schema == 2)
+        let v1: DayResponse = try decode(#"{"status":"selfcheck_due","week":1,"steps":[]}"#)
+        #expect(v1.schema == 1)
+    }
+
     @Test("Тест программы: шкала, вопросы, блоки")
     func programTest() throws {
         let test: ProgramTest = try decode(MockAPI.programTestJSON)
