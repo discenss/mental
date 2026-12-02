@@ -7,8 +7,8 @@
 1. **Задача** — каждая работа начинается с issue на борде [GitHub Project «Verge»](https://github.com/users/discenss/projects). Колонки: Backlog → Todo → In progress → In review → Done. Метки: область (`backend`, `bot`, `ios`, `content`, `infra`, `docs`) и приоритет (`P0`–`P3`; `P0` = блокер беты).
 2. **Ветка** от свежего `main`: `feat/<кратко>`, `fix/<кратко>`, `chore/<кратко>`.
 3. **Коммиты и заголовок PR** — `type(scope): описание` (как в истории: `feat(backend): ...`, `fix(ios): ...`). Допустимые type: feat, fix, chore, docs, refactor, test, ci, perf.
-4. **Pull request** в `main` с заполненным шаблоном; в описании `Closes #N`.
-5. **CI** должен быть зелёным: backend (pytest, миграции, `verify_engines`), bot, docker-сборка, поиск секретов, формат заголовка.
+4. **Pull request** в `main` с заполненным шаблоном; в описании `Closes #N` (или `Refs #N`) на **открытую задачу**. Это проверяет CI (`issue-link`): без привязки к задаче PR нельзя влить, автору приходит комментарий с инструкцией. Номер задачи пишите и в первой строке коммитов — локально это проверяет хук: `git config core.hooksPath .githooks`.
+5. **CI** должен быть зелёным: backend (pytest, миграции, `verify_engines`), bot, docker-сборка, поиск секретов, формат заголовка, привязка к задаче.
 6. **Ревью** — обязателен approve владельца (`@discenss`, см. CODEOWNERS). Новый коммит в PR сбрасывает approve; все обсуждения должны быть resolved.
 7. **Merge** — только squash, ветка удаляется автоматически. Прямой push в `main` запрещён.
 
