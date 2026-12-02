@@ -1,0 +1,13 @@
+#!/bin/sh
+# Коммит без номера задачи не создаётся (#61). Включить один раз в клоне:
+#   git config core.hooksPath .githooks
+# Номер — в первой строке: «feat(ios): экран дня (#37)». Merge/revert/fixup пропускаются.
+first=$(grep -v '^#' "$1" | head -n 1)
+case "$first" in
+  Merge*|Revert*|fixup!*|squash!*) exit 0 ;;
+esac
+if ! printf '%s' "$first" | grep -qE '#[0-9]+'; then
+  echo "✗ В первой строке коммита нет номера задачи, например: feat(ios): экран дня (#37)" >&2
+  echo "  Задачи: https://github.com/discenss/mental/issues — нет подходящей, создайте." >&2
+  exit 1
+fi
