@@ -94,6 +94,31 @@ def run(db: Session, enrollment: m.Enrollment, scope: str = "day",
                                      quiz_answer="(test)", reflection=[])
             if scope == "day":
                 break
+        elif t["status"] == "program_test_due":
+            # v2: входной/финальный тест программы — авто-ответы по пресету, без интерпретаций
+            kind = t["kind"]
+            pt = progression.get_program_test(db, enrollment)
+            n = len(pt["scale"])
+            ans = {q["id"]: (rnd.randrange(n) if preset == "random" else (0 if preset == "best" else n - 1))
+                   for q in pt["questions"]}
+            progression.submit_program_test(db, enrollment, ans)
+            steps.append({"event": "program_test", "kind": kind, "preset": preset, "answers": ans})
+            if kind == "final" and scope in ("day", "week"):
+                break
+        elif t["status"] == "selfcheck_due" and progression.is_v2(db, enrollment):
+            # v2: 5 вопросов недели на шкале — ответы сохраняются как есть, без зон
+            wk = t["week"]
+            week = db.execute(select(m.ModuleWeek).where(
+                m.ModuleWeek.module_code == enrollment.module_code, m.ModuleWeek.n == wk)).scalar_one()
+            ans = {}
+            for q in sorted(week.selfcheck, key=lambda q: q.q_index):
+                n = len(q.options)
+                ans[q.q_index] = rnd.randrange(n) if preset == "random" else (n - 1 if preset == "best" else 0)
+            res = progression.submit_selfcheck(db, enrollment, ans)
+            steps.append({"event": "week_questions", "week": wk, "preset": preset,
+                          "answers": ans, "zone": res["zone"], "next": res["next"]})
+            if scope in ("day", "week"):
+                break
         elif t["status"] == "selfcheck_due":
             wk = t["week"]
             ans = auto_selfcheck(db, enrollment.module_code, wk, preset, rnd)
@@ -119,7 +144,8 @@ def run(db: Session, enrollment: m.Enrollment, scope: str = "day",
               "day": enrollment.current_day}
 
     # по завершении программы — постмодульная маршрутизация
-    if enrollment.status == "completed" and scope == "program":
+    if (enrollment.status == "completed" and scope == "program"
+            and not progression.is_v2(db, enrollment)):
         pm = postmodule.run(db, enrollment, _auto_postmodule_answers(db, enrollment.module_code, preset, rnd))
         result["postmodule"] = pm
     return result

@@ -99,6 +99,23 @@ targets:
         Release:
           TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Verge.app/Verge"
 
+  # Галерея экранов для ревью (#54): не входит в схему Verge — нужен локальный
+  # бэкенд с QA-пользователями, запуск только через qa/run_gallery.sh.
+  VergeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: Verge
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: true
+        TEST_TARGET_NAME: Verge
+        # xcconfig конфигураций задаёт имя/bundle id приложения — тестовому раннеру нужны свои
+        PRODUCT_NAME: VergeUITests
+        PRODUCT_BUNDLE_IDENTIFIER: day.verge.app.uitests
+
 schemes:
   Verge:
     build:
@@ -112,3 +129,14 @@ schemes:
         - VergeTests
     archive:
       config: Release
+
+  VergeScreens:
+    build:
+      targets:
+        Verge: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - VergeUITests
