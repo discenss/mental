@@ -155,9 +155,9 @@ final class ScreensGalleryUITests: XCTestCase {
         settle(1.5)
     }
 
-    private func run(_ key: String, _ app: XCUIApplication) {
-        if key != "onboarding" { passWeekIntro(app) }
-        switch key {
+    private func run(_ scenario: String, _ app: XCUIApplication) {
+        if scenario != "onboarding" { passWeekIntro(app) }
+        switch scenario {
         case "onboarding":
             // язык → вступление подбора маршрута → 30 вопросов → результат подбора
             shot(app, "language")
@@ -222,7 +222,7 @@ final class ScreensGalleryUITests: XCTestCase {
             shotScrolling(app, "today")
             if tab(app, "Путь") { shotScrolling(app, "path", max: 4) }
             if tab(app, "История") { shotScrolling(app, "history", max: 3) }
-            if key == "v2_w1d7_morning", tab(app, "Я") { shotScrolling(app, "me", max: 3) }
+            if scenario == "v2_w1d7_morning", tab(app, "Я") { shotScrolling(app, "me", max: 3) }
 
         default:
             shotScrolling(app, "today")
