@@ -1,0 +1,8 @@
+# Ложные срабатывания gitleaks (generic-api-key): ключи сценариев QA вида
+# "key": "v2_w1d1_morning" и сравнение key == "…" — не секреты (#54).
+97d85e4b01d103d9f239855639be95121a370ee7:ios/Verge/UITests/ScreensGalleryUITests.swift:generic-api-key:225
+97d85e4b01d103d9f239855639be95121a370ee7:qa/qa_seed.py:generic-api-key:51
+97d85e4b01d103d9f239855639be95121a370ee7:qa/qa_seed.py:generic-api-key:55
+97d85e4b01d103d9f239855639be95121a370ee7:qa/qa_seed.py:generic-api-key:57
+97d85e4b01d103d9f239855639be95121a370ee7:qa/qa_seed.py:generic-api-key:59
+97d85e4b01d103d9f239855639be95121a370ee7:qa/qa_seed.py:generic-api-key:61
