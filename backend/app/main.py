@@ -377,12 +377,10 @@ def enrollment_status(eid: int, uid: int | None = Depends(current_user_id),
             "status": e.status, "week": e.current_week, "day": e.current_day, "mode": e.mode,
             "total_weeks": 6, "total_days": 7, "days_completed": days_done,
             "days_total": 42, "started_at": e.started_at.isoformat() if e.started_at else None,
-            # v2: зон нет (стандарт VERGE 2.0 §7) — неделя пройдена, zone = null.
-            # v1: старые iOS-клиенты ожидают известную зону и не принимают null —
-            # неизвестные зоны не отдаём.
+            # v2: зон нет (стандарт VERGE 2.0 §7) — неделя пройдена, zone = null (NONE).
+            # Неизвестные зоны не отдаём: старые iOS-клиенты не принимают незнакомое значение.
             "weeks": [{"week": z.week_n, "zone": None if z.zone == "NONE" else z.zone}
-                      for z in zones
-                      if (mod and mod.schema_version == 2) or z.zone in {"GREEN", "YELLOW", "RED"}],
+                      for z in zones if z.zone in {"GREEN", "YELLOW", "RED", "NONE"}],
             "schema": mod.schema_version if mod else 1,
             "week_titles": week_titles}
 
