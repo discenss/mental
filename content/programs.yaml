@@ -14,21 +14,22 @@
 #               только где совпадение однозначно. Остальные направления анкеты
 #               (EMO, PAST, FOCUS, PROC, REL) автор не сопоставлял — не выводить из названий.
 #   live_name — если в приложении пока другое название (старый текст v1)
-#   serves    — (#35) запись content/modules (module.code), на которую встают НОВЫЕ записи на программу
-#               и которая показывается в каталоге. Нет поля = запись с кодом программы. Версия v2 уже
-#               начатых программ лежит отдельной записью (module.code=ANX_V2, module.program=ANX) и
-#               включается для новых записей строкой `serves: ANX_V2` + перезапуск; начатые маршруты
-#               остаются на своей записи. Порядок выкладки — docs/RELEASE-v2.md.
+#   serves    — (#35) запись content/modules (module.code), на которую встают НОВЫЕ зачисления и которая
+#               показывается в каталоге. Нет поля = запись с кодом программы (то есть v2). Пока ANX, BOUND,
+#               REAL не переведены на v2, у них `serves: <КОД>_V1`: старые маршруты и новые зачисления идут
+#               на v1-записи (module.code=ANX_V1, module.program=ANX), v2 загружена и ждёт. Этап 2 —
+#               убрать строку `serves` и перезапустить backend: новые зачисления получат v2, начатые
+#               маршруты остаются на своей записи. Порядок выкладки — docs/RELEASE-v2.md.
 #
 # Решения автора: REAL = «Вернуть себя» (VERGE_VERNUT_SEBYA), 03.12.2026, PR #64.
 version: 1
 programs:
-  - {code: ANX,     name: Тревога,                    weeks: 6, release: VERGE_TREVOGA,          status: live,  intake: ANX}
+  - {code: ANX,     name: Тревога,                    weeks: 6, release: VERGE_TREVOGA,          status: live,  intake: ANX, serves: ANX_V1}
   - {code: BURN,    name: Выгорание,                  weeks: 6, release: VERGE_VYGORANIE,        status: live, intake: BURN}
   - {code: REAL,    name: Вернуть себя,               weeks: 6, release: VERGE_VERNUT_SEBYA,     status: live,
-     live_name: Найти себя и вернуть смысл}
+     live_name: Найти себя и вернуть смысл, serves: REAL_V1}
   - {code: BOUND,   name: Границы,                    weeks: 6, release: VERGE_GRANITSY,         status: live,  intake: BOUND,
-     live_name: Личные границы}
+     live_name: Личные границы, serves: BOUND_V1}
   - {code: PARA,    name: Пара,                       weeks: 6, release: VERGE_PARA,             status: live}
   - {code: RIGHT,   name: Право быть,                 weeks: 6, release: VERGE_PRAVO_BYT,        status: live}
   - {code: SELF,    name: Самооценка,                 weeks: 6, release: VERGE_SAMOOTCENKA,      status: live, intake: SELF}

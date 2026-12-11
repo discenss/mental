@@ -37,7 +37,7 @@ class Module(Base):
     source: Mapped[dict | None] = mapped_column(JSON, nullable=True)          # v2: {file, sha256, release}
     program_test: Mapped[dict | None] = mapped_column(JSON, nullable=True)    # v2: входной = финальный тест
     blocks: Mapped[list | None] = mapped_column(JSON, nullable=True)          # v2: доп. блоки программы
-    # Версии одной программы (#35): code — внутренний id записи (ANX, ANX_V2), program_code —
+    # Версии одной программы (#35): code — внутренний id записи (ANX_V1, ANX), program_code —
     # канонический код из content/programs.yaml, который видят клиенты. Запись, на которой
     # начато прохождение, не заменяется: новая версия контента — отдельная запись.
     program_code: Mapped[str | None] = mapped_column(String(16), nullable=True)

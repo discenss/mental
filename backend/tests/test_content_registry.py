@@ -12,7 +12,7 @@ def test_program_codes_unique_and_live_modules_exist():
     reg = yaml.safe_load((CONTENT / "programs.yaml").read_text(encoding="utf-8"))
     codes = [p["code"] for p in reg["programs"]]
     assert len(codes) == len(set(codes))
-    # версия программы (ANX_V2) — отдельная запись; в реестре ей соответствует module.program
+    # архивная версия программы (ANX_V1) — отдельная запись; в реестре ей соответствует module.program
     mods = [yaml.safe_load(f.read_text(encoding="utf-8"))["module"] for f in (CONTENT / "modules").glob("*.yaml")]
     modules = {x.get("program") or x["code"] for x in mods}
     rows = {x["code"] for x in mods}

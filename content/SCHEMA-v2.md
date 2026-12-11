@@ -4,8 +4,8 @@
 (`docs/presentation/README.md`, приложение). Задача — #34.
 
 v2 живёт **рядом** с v1: файл со строкой `schema: 2` проверяется и грузится
-`app/content_v2.py`, остальные (`anx.yaml`, `bound.yaml`, `real.yaml`) — как раньше.
-Пользователи на программах v1 ничего не замечают.
+`app/content_v2.py`, остальные (архивные `anx_v1.yaml`, `bound_v1.yaml`, `real_v1.yaml`) — как раньше.
+Пользователи на программах v1 ничего не замечают (запись v1 — `<КОД>_V1`, v2 — запись с кодом программы).
 
 ## Чем v2 отличается от v1
 
@@ -30,8 +30,8 @@ module:
   name: Тревога
   subtitle: null
   content_version: 2.0.0
-  program: ANX               # необязательно: канонический код программы, если запись — версия
-                             # (code: ANX_V2, program: ANX); по умолчанию равен code (см. docs/RELEASE-v2.md)
+  program: ANX               # необязательно: канонический код программы, если запись — архивная
+                             # версия (code: ANX_V1, program: ANX); по умолчанию равен code (docs/RELEASE-v2.md)
 source:                      # откуда взят текст (стандарт §16)
   release: 2026-11-23
   file: materials/releases/2026-11-23/VERGE_TREVOGA_RELEASE_2026-11-20.md

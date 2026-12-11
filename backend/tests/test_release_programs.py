@@ -21,7 +21,7 @@ SECRET = "test-secret-for-tests"
 CONTENT = Path(settings.content_dir)
 
 TEN = ["ANX", "BURN", "REAL", "BOUND", "PARA", "RIGHT", "SELF", "PROCR", "VOPREKI", "LIFE"]
-V2_ROWS = {"ANX": "ANX_V2", "BOUND": "BOUND_V2", "REAL": "REAL_V2"}      # у остальных запись = код программы
+V1_ROWS = {"ANX": "ANX_V1", "BOUND": "BOUND_V1", "REAL": "REAL_V1"}      # архивные v1; v2 = запись с кодом программы
 
 
 @pytest.fixture(autouse=True)
@@ -46,6 +46,13 @@ def _enroll(h: dict, code: str, mode: str = "normal") -> dict:
     return r.json()
 
 
+def _enroll_v2(uid: int, code: str) -> int:
+    """Зачислить прямо на запись v2 (код = код программы) в режиме test — минуя реестр этапа 1."""
+    from app.services import progression
+    with SessionLocal() as db:
+        return progression.enroll(db, uid, code, mode="test").id
+
+
 def _row(eid: int) -> str:
     with SessionLocal() as db:
         return db.get(m.Enrollment, eid).module_code
@@ -59,7 +66,7 @@ def test_catalog_is_exactly_ten_canonical_codes():
     assert r.status_code == 200, r.text
     codes = [x["code"] for x in r.json()]
     assert codes == TEN                                    # порядок реестра, по карточке на код
-    assert not [c for c in codes if c.endswith("_V2") or c.startswith("QA") or c in ("BOUND21", "SELF21")]
+    assert not [c for c in codes if c.endswith("_V1") or c.endswith("_V2") or c.startswith("QA") or c in ("BOUND21", "SELF21")]
     assert len(set(codes)) == 10
 
 
@@ -68,11 +75,15 @@ def test_registry_matches_content_files():
     live = [c for c, e in reg.items() if e["status"] == "live"]
     assert live == TEN
     with SessionLocal() as db:
-        # у каждой программы ровно одна запись отдаётся новым записям
+        # у каждой программы ровно одна запись отдаётся новым зачислениям: этап 1 — v1, у остальных v2
         for c in TEN:
             rows = db.execute(select(m.Module).where(m.Module.program_code == c)).scalars().all()
-            assert [r.code for r in rows if r.serves_new] == [c], c
-        assert programs.serving_row(db, "ANX") == "ANX"
+            assert [r.code for r in rows if r.serves_new] == [V1_ROWS.get(c, c)], c
+        # по схеме код записи v2 = код программы; v1 — архивные *_V1
+        for c, v1 in V1_ROWS.items():
+            assert db.get(m.Module, c).schema_version == 2 and db.get(m.Module, v1).schema_version == 1
+        assert programs.serving_row(db, "ANX") == "ANX_V1"
+        assert programs.serving_row(db, "BURN") == "BURN"
 
 
 # ── зачисление и версии ────────────────────────────────────────────────────────
@@ -80,7 +91,7 @@ def test_registry_matches_content_files():
 def test_enroll_stage1_new_user_gets_v1_for_old_three():
     _, h = _user("rel-s1")
     out = _enroll(h, "ANX")
-    assert out["module"] == "ANX" and _row(out["enrollment_id"]) == "ANX"
+    assert out["module"] == "ANX" and _row(out["enrollment_id"]) == "ANX_V1"
     st = client.get(f"/api/v1/enrollments/{out['enrollment_id']}/status", headers=h).json()
     assert st["module"] == "ANX" and st["schema"] == 1
 
@@ -88,15 +99,15 @@ def test_enroll_stage1_new_user_gets_v1_for_old_three():
 def test_stage2_switch_keeps_started_routes_on_their_version(monkeypatch):
     _, h_old = _user("rel-old")
     old = _enroll(h_old, "ANX")
-    assert _row(old["enrollment_id"]) == "ANX"
+    assert _row(old["enrollment_id"]) == "ANX_V1"
 
     reg = {**programs.registry()}
-    reg["ANX"] = {**reg["ANX"], "serves": "ANX_V2"}
+    reg["ANX"] = {k: v for k, v in reg["ANX"].items() if k != "serves"}       # этап 2: строку serves убрали
     monkeypatch.setattr(programs, "registry", lambda: reg)
     with SessionLocal() as db:
         msgs = programs.reconcile(db)
     try:
-        assert any("ANX_V2" in x and "теперь" in x for x in msgs), msgs
+        assert any("запись ANX теперь" in x for x in msgs), msgs
 
         # каталог по-прежнему 10 карточек с каноническими кодами
         r = client.get("/api/v1/modules", headers=h_old).json()
@@ -105,14 +116,14 @@ def test_stage2_switch_keeps_started_routes_on_their_version(monkeypatch):
         # новый пользователь → v2, наружу код ANX
         _, h_new = _user("rel-new")
         new = _enroll(h_new, "ANX")
-        assert new["module"] == "ANX" and _row(new["enrollment_id"]) == "ANX_V2"
+        assert new["module"] == "ANX" and _row(new["enrollment_id"]) == "ANX"
         assert client.get(f"/api/v1/enrollments/{new['enrollment_id']}/status",
                           headers=h_new).json()["schema"] == 2
         # начатый v1-маршрут продолжается на v1 и повторный /enroll его не дублирует и не переключает
         again = client.post("/api/v1/enroll", json={"module_code": "ANX"}, headers=h_old)
         assert again.status_code in (200, 409)
         with SessionLocal() as db:
-            assert db.get(m.Enrollment, old["enrollment_id"]).module_code == "ANX"
+            assert db.get(m.Enrollment, old["enrollment_id"]).module_code == "ANX_V1"
             assert db.scalar(select(func.count()).select_from(m.Enrollment).where(
                 m.Enrollment.user_id == db.get(m.Enrollment, old["enrollment_id"]).user_id)) == 1
         st = client.get(f"/api/v1/enrollments/{old['enrollment_id']}/day-steps", headers=h_old)
@@ -124,7 +135,7 @@ def test_stage2_switch_keeps_started_routes_on_their_version(monkeypatch):
         with SessionLocal() as db:
             programs.reconcile(db)
     with SessionLocal() as db:
-        assert programs.serving_row(db, "ANX") == "ANX"
+        assert programs.serving_row(db, "ANX") == "ANX_V1"
 
 
 def test_reconcile_reports_missing_target(monkeypatch):
@@ -134,24 +145,23 @@ def test_reconcile_reports_missing_target(monkeypatch):
     with SessionLocal() as db:
         msgs = programs.reconcile(db)
         assert any(x.startswith("ERROR BOUND") for x in msgs)
-        assert programs.serving_row(db, "BOUND") == "BOUND"       # флаги не тронуты
+        assert programs.serving_row(db, "BOUND") == "BOUND_V1"    # флаги не тронуты
 
 
 # ── загрузчик ──────────────────────────────────────────────────────────────────
 
 def test_loader_refuses_to_flip_schema_under_started_routes(tmp_path):
     _, h = _user("rel-guard")
-    _enroll(h, "BOUND")
-    data = yaml.safe_load((CONTENT / "modules" / "bound_v2.yaml").read_text(encoding="utf-8"))
-    data["module"]["code"] = "BOUND"                         # v2-контент на запись с v1-маршрутами
-    data["module"].pop("program", None)
+    _enroll(h, "BOUND")                                      # этап 1 → запись BOUND_V1
+    data = yaml.safe_load((CONTENT / "modules" / "bound.yaml").read_text(encoding="utf-8"))
+    data["module"]["code"] = "BOUND_V1"                      # v2-контент на запись с v1-маршрутами
     f = tmp_path / "bound_clash.yaml"
     f.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
     with SessionLocal() as db:
         with pytest.raises(ContentConflict):
             load_module(db, f)
         db.rollback()
-        assert db.get(m.Module, "BOUND").schema_version == 1
+        assert db.get(m.Module, "BOUND_V1").schema_version == 1
 
 
 def test_repeated_import_is_idempotent_and_keeps_progress():
@@ -166,7 +176,7 @@ def test_repeated_import_is_idempotent_and_keeps_progress():
                              db.scalar(select(func.count()).select_from(m.AudioAsset).where(m.AudioAsset.module_code == r.code)),
                              db.scalar(select(func.count()).select_from(m.TextAsset).where(m.TextAsset.module_code == r.code)))
                     for r in db.execute(select(m.Module).where(m.Module.code.in_(
-                        ["ANX", "ANX_V2", "BOUND", "BOUND_V2", "BURN", "REAL", "REAL_V2"]))).scalars()}
+                        ["ANX", "ANX_V1", "BOUND", "BOUND_V1", "BURN", "REAL", "REAL_V1"]))).scalars()}
 
     before = counts()
     with SessionLocal() as db:
@@ -176,7 +186,7 @@ def test_repeated_import_is_idempotent_and_keeps_progress():
     assert counts() == before
     with SessionLocal() as db:
         e = db.get(m.Enrollment, eid)
-        assert e.module_code == "BOUND" and e.user_id == uid
+        assert e.module_code == "BOUND_V1" and e.user_id == uid
         assert db.scalar(select(func.count()).select_from(m.JournalEntry).where(
             m.JournalEntry.user_id == uid)) >= 0
     r = client.get(f"/api/v1/enrollments/{eid}/status", headers=h)
@@ -235,18 +245,17 @@ def _walk(h: dict, eid: int) -> dict:
 
 @pytest.mark.parametrize("code", TEN)
 def test_each_program_passport_start_and_all_42_days(code):
-    row = V2_ROWS.get(code, code)
-    _, h = _user(f"rel-walk-{code}")
+    uid, h = _user(f"rel-walk-{code}")
     cat = {x["code"]: x for x in client.get("/api/v1/modules", headers=h).json()}
     assert code in cat
 
-    out = _enroll(h, row, mode="test")                       # прямая запись версии v2
-    eid = out["enrollment_id"]
-    assert out["module"] == code
+    eid = _enroll_v2(uid, code)                              # v2: запись с кодом программы
+    assert _row(eid) == code
+    assert client.get(f"/api/v1/enrollments/{eid}/status", headers=h).json()["module"] == code
     first = client.get(f"/api/v1/enrollments/{eid}/day-steps", headers=h).json()
     assert first["status"] == "program_test_due" and first["kind"] == "entry"
     with SessionLocal() as db:
-        mod = db.get(m.Module, row)
+        mod = db.get(m.Module, code)
         assert mod.schema_version == 2 and mod.passport.get("intro")
         assert (mod.program_code, len(mod.weeks), sum(len(w.days) for w in mod.weeks)) == (code, 6, 42)
 
@@ -262,14 +271,14 @@ def test_each_program_passport_start_and_all_42_days(code):
 
 
 def test_audio_without_recording_does_not_block_day():
-    """Сценарий аудио без записи: у дня 7 нет аудио-шага с файлом, день закрывается."""
-    row = "ANX_V2"
-    _, h = _user("rel-noaudio")
-    eid = _enroll(h, row, mode="test")["enrollment_id"]
+    """Аудио без записи: у дня 7 шаг «готовится» без кода, ни один MP3 не привязан, день закрывается."""
+    uid, h = _user("rel-noaudio")
+    eid = _enroll_v2(uid, "ANX")
     with SessionLocal() as db:
-        scripts = db.execute(select(m.AudioAsset).where(m.AudioAsset.module_code == row)).scalars().all()
+        scripts = db.execute(select(m.AudioAsset).where(m.AudioAsset.module_code == "ANX")).scalars().all()
         assert len(scripts) == 6 and all(a.script for a in scripts)
+        assert [a.code for a in scripts][0] == "AUDIO_ANX_W1"       # коды ассетов — как в SCHEMA-v2
         files = [v.storage_key for a in scripts for v in a.variants]
-    assert files == []                                        # ни один MP3 не привязан
+    assert files == []
     seen = _walk(h, eid)
     assert seen["days"] == 42 and seen["audio_steps"] == 0 and seen["audio_pending"] == 6

@@ -127,7 +127,7 @@ def load_module(db: Session, yaml_path: str | Path, *, validate: bool = True) ->
     if existing is not None:
         # Защита начатых маршрутов: схему (v1 ↔ v2) и программу записи с enrollments не меняем —
         # у пользователей посреди прохождения сменились бы дни, вопросы и ответы. Новая версия
-        # контента кладётся отдельной записью (например, ANX_V2 с module.program: ANX).
+        # контента кладётся отдельной записью (например, ANX_V1 с module.program: ANX).
         new_schema = 2 if content_v2.is_v2(data) else 1
         if existing.schema_version != new_schema or (existing.program_code or code) != program:
             started = db.scalar(select(func.count()).select_from(m.Enrollment)
@@ -136,7 +136,7 @@ def load_module(db: Session, yaml_path: str | Path, *, validate: bool = True) ->
                 raise ContentConflict(
                     f"{code}: в БД схема {existing.schema_version}/программа {existing.program_code or code}, "
                     f"в {Path(yaml_path).name} схема {new_schema}/программа {program}, а на записи идут маршруты "
-                    f"({started}). Новую версию положите отдельной записью (module.code=<КОД>_V2, module.program: {program}).")
+                    f"({started}). Новую версию положите отдельной записью (module.code=<КОД>_V1, module.program: {program}).")
     # снимок кэша доставки аудио (tg_file_id и т.п.) по (код, язык) — перезагрузка контента
     # не должна каждый раз стирать уже накопленный кэш отправки в Telegram/WhatsApp.
     # Восстанавливаем только если storage_key не поменялся (иначе кэш будет указывать на
@@ -314,7 +314,7 @@ def _replace_translation(db: Session, model, language: str, fields: dict, **matc
 
 def load_module_translation(db: Session, yaml_path: str | Path, language: str | None = None,
                             *, validate: bool = True) -> str:
-    """Перевод модуля: та же структура, что у основного real.yaml/bound.yaml, но только
+    """Перевод модуля: та же структура, что у основного real_v1.yaml/bound_v1.yaml, но только
     текстовые поля (числа/веса игнорируются). Базовый ru-модуль должен быть уже загружен."""
     data = yaml.safe_load(Path(yaml_path).read_text())
     mod = data["module"]

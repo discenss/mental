@@ -119,5 +119,5 @@ def test_invalid_v2_is_rejected(tmp_path):
 def test_v1_modules_untouched():
     """Модули v1 (ANX/BOUND/REAL из content/modules) грузятся как раньше и помечены schema 1."""
     with SessionLocal() as db:
-        v1 = db.execute(select(m.Module).where(m.Module.code.in_(["ANX", "BOUND", "REAL"]))).scalars().all()
+        v1 = db.execute(select(m.Module).where(m.Module.code.in_(["ANX_V1", "BOUND_V1", "REAL_V1"]))).scalars().all()
         assert v1 and all(x.schema_version == 1 and x.program_test is None for x in v1)

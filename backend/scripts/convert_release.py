@@ -34,10 +34,6 @@ OUT_DIR = REPO / "content" / "modules"
 REGISTRY = REPO / "content" / "programs.yaml"
 CONTENT_VERSION = "2.0.0"
 
-# Для программ, у которых уже есть рабочая версия v1 под тем же кодом, v2 лежит отдельной
-# внутренней записью (см. docs/RELEASE-v2.md): код записи → канонический код программы.
-V2_ROW = {"ANX": "ANX_V2", "BOUND": "BOUND_V2", "REAL": "REAL_V2"}
-
 AGREE5 = ["Совсем нет", "Скорее нет", "Частично", "Скорее да", "Да, уверенно"]
 FREQ5 = ["Ни разу", "Редко", "Иногда", "Часто", "Очень часто"]
 
@@ -716,7 +712,7 @@ def convert(code: str):
     raw = path.read_text(encoding="utf8")
     rel = R.split(raw, str(path))
     ctx = Ctx(file=str(path), code=code, raw_lines=R.read_lines(raw))
-    row = V2_ROW.get(code, code)
+    row = code                                  # код записи v2 = код программы (SCHEMA-v2)
     entry_reg = registry_entry(code)
 
     passport, prog_blocks, entry = build_head(ctx, rel)
@@ -812,8 +808,6 @@ def convert(code: str):
         "scales": dict(ctx.scales),
         "program_test": program_test,
     }
-    if row != code:
-        data["module"]["program"] = code
     if blocks:
         data["blocks"] = blocks
     data["weeks"] = weeks
@@ -855,7 +849,7 @@ def dump_yaml(data: dict) -> str:
 
 
 def out_path(code: str) -> Path:
-    return OUT_DIR / f"{V2_ROW.get(code, code).lower()}.yaml"
+    return OUT_DIR / f"{code.lower()}.yaml"
 
 
 def main(argv=None) -> int:

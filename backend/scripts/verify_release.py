@@ -99,7 +99,7 @@ if __name__ == "__main__":
     ap.add_argument("--show", action="store_true")
     ap.add_argument("--limit", type=int, default=25)
     args = ap.parse_args()
-    from scripts.convert_release import out_path, registry_entry, V2_ROW
+    from scripts.convert_release import out_path, registry_entry
     reg = yaml.safe_load((REPO / "content/programs.yaml").read_text(encoding="utf8"))
     codes = [p["code"] for p in reg["programs"] if p.get("weeks") == 6]
     if args.only:
