@@ -220,6 +220,8 @@ struct DayStep: Codable, Identifiable, Sendable {
     let options: [String]
     let code: String?
     let title: String?
+    /// v2, шаг `audio`: `false` — сценарий есть, записи пока нет (код пустой).
+    let available: Bool?
 
     // v2, шаг `text`: какая часть практики сегодня (пара дней, `day_range`)
     let part: Int?
@@ -242,7 +244,7 @@ struct DayStep: Codable, Identifiable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case kind, role, text, question, prompt, focus, task, options, code, title
-        case part, continues, body, at
+        case part, continues, body, at, available
         case asksStatus = "asks_status"
         case partsTotal = "parts_total"
         case previousPart = "previous_part"
@@ -262,6 +264,7 @@ struct DayStep: Codable, Identifiable, Sendable {
         options = try c.decodeIfPresent([String].self, forKey: .options) ?? []
         code = try c.decodeIfPresent(String.self, forKey: .code)
         title = try c.decodeIfPresent(String.self, forKey: .title)
+        available = try c.decodeIfPresent(Bool.self, forKey: .available)
         part = try c.decodeIfPresent(Int.self, forKey: .part)
         partsTotal = try c.decodeIfPresent(Int.self, forKey: .partsTotal)
         continues = try c.decodeIfPresent(Bool.self, forKey: .continues) ?? false

@@ -30,6 +30,8 @@ module:
   name: Тревога
   subtitle: null
   content_version: 2.0.0
+  program: ANX               # необязательно: канонический код программы, если запись — версия
+                             # (code: ANX_V2, program: ANX); по умолчанию равен code (см. docs/RELEASE-v2.md)
 source:                      # откуда взят текст (стандарт §16)
   release: 2026-11-23
   file: materials/releases/2026-11-23/VERGE_TREVOGA_RELEASE_2026-11-20.md

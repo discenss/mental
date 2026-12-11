@@ -95,6 +95,9 @@ def check_module(data: dict) -> list[str]:
     for f in ("name", "content_version"):
         if not _filled(mod.get(f)):
             issues.append(f"module.{f} не заполнено")
+    prog = mod.get("program")
+    if prog is not None and (not isinstance(prog, str) or not _CODE_RE.match(prog)):
+        issues.append(f"module.program {prog!r}: канонический код программы (как в content/programs.yaml)")
     for k in _V1_ONLY_TOP:
         if k in data:
             issues.append(f"{k}: поле схемы v1, в v2 не используется")

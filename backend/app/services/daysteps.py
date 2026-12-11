@@ -138,6 +138,10 @@ def _morning_v2(today: dict) -> list[dict]:
     a = today.get("audio")
     if a:
         steps.append({"kind": "audio", "code": a.get("code"), "title": a.get("title")})
+    elif today.get("audio_pending"):
+        # записи нет: шаг без кода и `available: false` — клиент покажет заметку, день не блокируется
+        steps.append({"kind": "audio", "code": None, "available": False,
+                      "title": today["audio_pending"].get("title")})
     steps += [_block_step(b) for b in blocks if b.get("at") == "after_audio"]
     return steps
 

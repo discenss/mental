@@ -204,6 +204,9 @@ def get_today(db: Session, enrollment: m.Enrollment, *, today: _date | None = No
         # канал получает отдельным вызовом GET /audio/{code}/resolve?lang=… по требованию.
         "audio": {"code": day_audio.code, "title": day_audio.title}
                  if day_audio and day_audio.variants else None,
+        # v2: сценарий аудио есть, записи ещё нет (#35) — клиент сообщает об этом и пускает дальше
+        "audio_pending": {"title": day_audio.title}
+                         if v2 and day_audio and not day_audio.variants else None,
         # текстовая медитация — отдельным вызовом GET /text/{code}/resolve?lang=…
         "text": {"code": day_text.code, "title": day_text.title}
                 if day_text and day_text.variants else None,

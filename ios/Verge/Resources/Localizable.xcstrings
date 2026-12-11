@@ -1578,6 +1578,17 @@
         }
       }
     },
+    "today.audio.pending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запись этой практики пока готовится. Остальные шаги дня можно проходить как обычно."
+          }
+        }
+      }
+    },
     "today.block" : {
       "extractionState" : "manual",
       "localizations" : {

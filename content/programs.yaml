@@ -7,29 +7,34 @@
 #   name      — название в каталоге, как в RELEASE
 #   weeks     — длительность: 6 (программа VERGE 2.0) или 3 («Зеркало на 21 день»)
 #   release   — ключ материала: имя файла RELEASE/REVIEW без даты и суффикса
-#   status    — live   — есть в content/modules и доступна пользователям;
+#   status    — live   — есть в content/modules и доступна пользователям (показывается в каталоге);
 #               ready  — текст утверждён (RELEASE), ждёт переноса в YAML (#35) → в каталоге «скоро»;
 #               review — материалы на ревью, в каталоге не показывать
 #   intake    — код направления в анкете подбора маршрута (content/intake.yaml),
 #               только где совпадение однозначно. Остальные направления анкеты
 #               (EMO, PAST, FOCUS, PROC, REL) автор не сопоставлял — не выводить из названий.
 #   live_name — если в приложении пока другое название (старый текст v1)
+#   serves    — (#35) запись content/modules (module.code), на которую встают НОВЫЕ записи на программу
+#               и которая показывается в каталоге. Нет поля = запись с кодом программы. Версия v2 уже
+#               начатых программ лежит отдельной записью (module.code=ANX_V2, module.program=ANX) и
+#               включается для новых записей строкой `serves: ANX_V2` + перезапуск; начатые маршруты
+#               остаются на своей записи. Порядок выкладки — docs/RELEASE-v2.md.
 #
 # Решения автора: REAL = «Вернуть себя» (VERGE_VERNUT_SEBYA), 03.12.2026, PR #64.
 version: 1
 programs:
   - {code: ANX,     name: Тревога,                    weeks: 6, release: VERGE_TREVOGA,          status: live,  intake: ANX}
-  - {code: BURN,    name: Выгорание,                  weeks: 6, release: VERGE_VYGORANIE,        status: ready, intake: BURN}
+  - {code: BURN,    name: Выгорание,                  weeks: 6, release: VERGE_VYGORANIE,        status: live, intake: BURN}
   - {code: REAL,    name: Вернуть себя,               weeks: 6, release: VERGE_VERNUT_SEBYA,     status: live,
      live_name: Найти себя и вернуть смысл}
   - {code: BOUND,   name: Границы,                    weeks: 6, release: VERGE_GRANITSY,         status: live,  intake: BOUND,
      live_name: Личные границы}
-  - {code: PARA,    name: Пара,                       weeks: 6, release: VERGE_PARA,             status: ready}
-  - {code: RIGHT,   name: Право быть,                 weeks: 6, release: VERGE_PRAVO_BYT,        status: ready}
-  - {code: SELF,    name: Самооценка,                 weeks: 6, release: VERGE_SAMOOTCENKA,      status: ready, intake: SELF}
-  - {code: PROCR,   name: Прокрастинация и избегание, weeks: 6, release: VERGE_PROKRASTINATSIYA, status: ready}
-  - {code: VOPREKI, name: Вопреки себе,               weeks: 6, release: VERGE_VOPREKI_SEBE,     status: ready}
-  - {code: LIFE,    name: Своя жизнь,                 weeks: 6, release: VERGE_SVOYA_ZHIZN,      status: ready}
+  - {code: PARA,    name: Пара,                       weeks: 6, release: VERGE_PARA,             status: live}
+  - {code: RIGHT,   name: Право быть,                 weeks: 6, release: VERGE_PRAVO_BYT,        status: live}
+  - {code: SELF,    name: Самооценка,                 weeks: 6, release: VERGE_SAMOOTCENKA,      status: live, intake: SELF}
+  - {code: PROCR,   name: Прокрастинация и избегание, weeks: 6, release: VERGE_PROKRASTINATSIYA, status: live}
+  - {code: VOPREKI, name: Вопреки себе,               weeks: 6, release: VERGE_VOPREKI_SEBE,     status: live}
+  - {code: LIFE,    name: Своя жизнь,                 weeks: 6, release: VERGE_SVOYA_ZHIZN,      status: live}
   # «Зеркало на 21 день» — материалы на ревью (PR #60)
   - {code: BOUND21, name: Мои границы,                weeks: 3, release: BOUND_21,               status: review}
   - {code: SELF21,  name: Самооценка,                 weeks: 3, release: SELF_21,                status: review}

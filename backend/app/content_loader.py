@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import yaml
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app import models as m
@@ -100,10 +100,15 @@ def _text_variant_specs(t: dict):
 
 # ── загрузка модуля ──────────────────────────────────────────────────────────
 
+class ContentConflict(ValueError):
+    """Перезагрузка подменила бы контент записи, на которой уже идут маршруты (v1 ↔ v2 под тем же кодом)."""
+
+
 def load_module(db: Session, yaml_path: str | Path, *, validate: bool = True) -> str:
     data = yaml.safe_load(Path(yaml_path).read_text())
     mod = data["module"]
     code = mod["code"]
+    program = mod.get("program") or code        # канонический код программы (см. app/programs.py)
 
     if validate:
         issues = check_module(data)
@@ -119,6 +124,19 @@ def load_module(db: Session, yaml_path: str | Path, *, validate: bool = True) ->
     # (каскадит на day/selfcheck/zones/criticals и audio→variants), а сам Module обновляем
     # на месте — так enrollments/intake_directions/дневник ни на миг не остаются без родителя.
     existing = db.get(m.Module, code)
+    if existing is not None:
+        # Защита начатых маршрутов: схему (v1 ↔ v2) и программу записи с enrollments не меняем —
+        # у пользователей посреди прохождения сменились бы дни, вопросы и ответы. Новая версия
+        # контента кладётся отдельной записью (например, ANX_V2 с module.program: ANX).
+        new_schema = 2 if content_v2.is_v2(data) else 1
+        if existing.schema_version != new_schema or (existing.program_code or code) != program:
+            started = db.scalar(select(func.count()).select_from(m.Enrollment)
+                                .where(m.Enrollment.module_code == code))
+            if started:
+                raise ContentConflict(
+                    f"{code}: в БД схема {existing.schema_version}/программа {existing.program_code or code}, "
+                    f"в {Path(yaml_path).name} схема {new_schema}/программа {program}, а на записи идут маршруты "
+                    f"({started}). Новую версию положите отдельной записью (module.code=<КОД>_V2, module.program: {program}).")
     # снимок кэша доставки аудио (tg_file_id и т.п.) по (код, язык) — перезагрузка контента
     # не должна каждый раз стирать уже накопленный кэш отправки в Telegram/WhatsApp.
     # Восстанавливаем только если storage_key не поменялся (иначе кэш будет указывать на
@@ -147,16 +165,21 @@ def load_module(db: Session, yaml_path: str | Path, *, validate: bool = True) ->
         existing.final_product_kind = mod.get("final_product_kind", "none")
         existing.postmodule_kind = mod.get("postmodule_kind", "none")
         existing.passport = data.get("passport", {})
+        existing.program_code = program
         # поля v2 сбрасываем: при перезагрузке v1 они не должны остаться от прежней версии
         existing.schema_version = 1
         existing.source = existing.program_test = existing.blocks = None
     else:
+        # новая запись не перехватывает выдачу: если у программы уже есть запись, которую отдают
+        # новым записям, новая версия ждёт переключения в реестре (programs.yaml → serves)
+        taken = db.scalar(select(func.count()).select_from(m.Module)
+                          .where(m.Module.program_code == program, m.Module.serves_new.is_(True))) or 0
         db.add(m.Module(
             code=code, name=mod["name"], subtitle=mod.get("subtitle"),
             content_version=mod["content_version"],
             final_product_kind=mod.get("final_product_kind", "none"),
             postmodule_kind=mod.get("postmodule_kind", "none"), passport=data.get("passport", {}),
-            schema_version=1,
+            schema_version=1, program_code=program, serves_new=not taken,
         ))
 
     if content_v2.is_v2(data):

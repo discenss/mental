@@ -346,7 +346,7 @@ struct TodayView: View {
             if let task = focus.task, !task.isEmpty { items.append(.task(task)) }
         }
         items += blocks(at: ["after_task"])
-        if let audio = vm.audioStep, audio.code != nil { items.append(.audio(audio)) }
+        if let audio = vm.audioStep, audio.code != nil || audio.available == false { items.append(.audio(audio)) }
         if let text = vm.textStep, text.code != nil { items.append(.text(text)) }
         items += blocks(at: ["after_audio"])
         items.append(.note)
@@ -392,6 +392,14 @@ struct TodayView: View {
         case .audio(let audio):
             if let code = audio.code, let eid = vm.eid {
                 AudioCard(eid: eid, code: code, title: audio.title)
+                    .scrollAnchor("audio", space: Self.scrollSpace)
+            } else if audio.available == false {
+                // записи ещё нет: честно говорим об этом, день идёт дальше
+                ContentCard(label: L10n("today.audio").text,
+                            title: audio.title,
+                            text: L10n("today.audio.pending").text,
+                            accent: t.dustyBlue,
+                            icon: "headphones")
                     .scrollAnchor("audio", space: Self.scrollSpace)
             }
 

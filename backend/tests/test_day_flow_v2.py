@@ -145,7 +145,9 @@ def test_day_steps_v2_shape_and_text_parts():
     # день 7: только фокус (без задания и текста), вечер — 2 рефлексии и итог недели
     b7 = _steps(eid, h)
     assert b7["day"] == 7
-    assert [s["kind"] for s in b7["steps"]] == ["focustask", "info"]      # + блок после аудио
+    # аудио недели без записи (#35): шаг «готовится» без кода, дальше блок после аудио
+    assert [s["kind"] for s in b7["steps"]] == ["focustask", "audio", "info"]
+    assert (b7["steps"][1]["code"], b7["steps"][1]["available"]) == (None, False)
     assert b7["steps"][0]["task"]["steps"] == []
     client.post(f"/api/v1/enrollments/{eid}/open-day", headers=h)
     ev7 = _steps(eid, h)
