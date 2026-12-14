@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     audio_public_base_url: str = ""
 
     # ── ИИ (та же схема, что в rhythmos): два тира моделей + провайдер ──────────
+    mirror_openai_model: str = "gpt-6-luna"
     llm_provider: str = "openai"                       # openai | anthropic
     openai_api_key: str = ""
     anthropic_api_key: str = ""
