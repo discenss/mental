@@ -1,7 +1,7 @@
 import XCTest
 
 @MainActor final class MirrorPhoneUITests: XCTestCase {
-    private func signedInApp(game: Bool, profile: String = "routes") throws -> XCUIApplication {
+    private func signedInApp(game: Bool, profile: String = "routes", arguments: [String] = []) throws -> XCUIApplication {
         guard let file = ProcessInfo.processInfo.environment["VERGE_LIVE_CONFIG"],
               let contents = FileManager.default.contents(atPath: file),
               let config = try JSONSerialization.jsonObject(with: contents) as? [String:Any],
@@ -14,7 +14,7 @@ import XCTest
         let app = XCUIApplication()
         app.launchArguments = ["-verge_qa_token",login,"-verge_qa_onboarded","YES",
                                "-AppleLanguages","(ru)","-AppleLocale","ru_RU",
-                               "-ridge_base_url_override",base]
+                               "-ridge_base_url_override",base] + arguments
         app.launchEnvironment["VERGE_QA_MIRROR_RUN"] = UUID().uuidString
         if game { app.launchArguments += ["-verge_qa_zerkalo", "YES"] }
         app.launch()
@@ -26,6 +26,95 @@ import XCTest
         a.lifetime = .keepAlways
         a.name = name
         add(a)
+    }
+
+    func testProfile() throws {
+        let app = try signedInApp(game: false)
+        func tap(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
+            let item = app.buttons[id].firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 6), id, file: file, line: line)
+            if !item.isHittable { app.swipeUp() }
+            item.tap()
+        }
+        tap("tab.me")
+        let morning = app.buttons["me.reminder.morning"]
+        XCTAssertTrue(morning.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["me.reminder.afternoon"].exists)
+        XCTAssertTrue(app.buttons["me.reminder.evening"].exists)
+        XCTAssertFalse(app.buttons["me.changeRoute"].exists)
+        shot(app, "Профиль")
+        let before = try XCTUnwrap(morning.value as? String)
+        tap("me.reminder.morning")
+        XCTAssertTrue(app.pickerWheels.firstMatch.waitForExistence(timeout: 5))
+        let minute = app.pickerWheels.element(boundBy: 1)
+        let target = before.hasSuffix("35") ? "15" : "35"
+        minute.adjust(toPickerWheelValue: target)
+        shot(app, "Время")
+        tap("me.reminder.save")
+        XCTAssertTrue(morning.waitForExistence(timeout: 5))
+        tap("tab.today")
+        tap("tab.me")
+        XCTAssertTrue(morning.waitForExistence(timeout: 6))
+        XCTAssertEqual(morning.value as? String, String(before.prefix(3)) + target)
+        tap("me.reminder.afternoon")
+        tap("me.reminder.cancel")
+        tap("me.language")
+        XCTAssertTrue(app.buttons["me.locale.ru"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["me.locale.en"].isEnabled)
+        shot(app, "Язык")
+        tap("me.locale.ru")
+        tap("me.telegram")
+        tap("Отмена")
+        tap("me.about")
+        XCTAssertTrue(app.staticTexts["Verge"].waitForExistence(timeout: 4))
+        shot(app, "О приложении")
+        tap("me.about.close")
+        tap("me.signOut")
+        tap("Отмена")
+        XCTAssertTrue(app.buttons["tab.me"].isSelected)
+    }
+
+    func testProfileWithRoute() throws {
+        let app = try signedInApp(game: false, profile: "active")
+        let tab = app.buttons["tab.me"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 6))
+        tab.tap()
+        let change = app.buttons["me.changeRoute"]
+        XCTAssertTrue(change.waitForExistence(timeout: 7))
+        XCTAssertTrue(app.buttons["me.reminder.morning"].waitForExistence(timeout: 6))
+        shot(app, "Профиль с программой")
+        change.tap()
+        XCTAssertTrue(app.alerts.buttons["Отмена"].waitForExistence(timeout: 4))
+        app.alerts.buttons["Отмена"].tap()
+        XCTAssertTrue(change.exists)
+        app.swipeUp()
+        shot(app, "Настройки профиля")
+    }
+
+    func testProfileDarkAppearance() throws {
+        let device = XCUIDevice.shared
+        let previous = device.appearance
+        defer { device.appearance = previous }
+        device.appearance = .dark
+        let app = try signedInApp(game: false)
+        let tab = app.buttons["tab.me"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 7))
+        tab.tap()
+        XCTAssertTrue(app.buttons["me.reminder.evening"].waitForExistence(timeout: 6))
+        shot(app, "Тёмная тема")
+    }
+
+    func testProfileLargeText() throws {
+        let app = try signedInApp(game: false, arguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"
+        ])
+        let tab = app.buttons["tab.me"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 7))
+        tab.tap()
+        XCTAssertTrue(app.buttons["me.reminder.evening"].waitForExistence(timeout: 6))
+        shot(app, "Крупный шрифт")
+        app.swipeUp()
+        shot(app, "Крупные настройки")
     }
 
     func testCatalogIllustrations() throws {

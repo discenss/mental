@@ -796,7 +796,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Связанные каналы"
+            "value" : "Способ входа"
           }
         }
       }
@@ -827,7 +827,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Я"
+            "value" : "Мой профиль"
           }
         }
       }

@@ -14,6 +14,8 @@ final class MockAPI: RidgeAPIProtocol, @unchecked Sendable {
     var journalResult: [JournalEntry] = []
     var errorToThrow: APIError?
     var closeDayResult: CloseDayResponse?
+    var schedule = ReminderSchedule(morning: .init(hour: 10, minute: 0), afternoon: .init(hour: 14, minute: 0),
+                                    evening: .init(hour: 20, minute: 0), timezone: "Europe/Kyiv")
 
     // счётчики вызовов — чтобы проверять, что экран не дёргает бэкенд лишний раз
     private(set) var closeDayCallCount = 0
@@ -231,10 +233,18 @@ final class MockAPI: RidgeAPIProtocol, @unchecked Sendable {
         lastPracticeLog = (kind, code)
     }
 
+    func reminderSchedule() async throws -> ReminderSchedule {
+        try checkError()
+        return schedule
+    }
+
     func updateSettings(slot: String?, hour: Int?, minute: Int?,
                         timezone: String?, language: String?) async throws {
         try checkError()
         updateSettingsCallCount += 1
+        if let slot, let part = ReminderSchedule.Slot(rawValue: slot), let hour, let minute {
+            schedule[part] = .init(hour: hour, minute: minute)
+        }
     }
 
     func registerDevice(token: String, sandbox: Bool, language: String?) async throws {

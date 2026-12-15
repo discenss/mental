@@ -40,6 +40,61 @@ struct MeResponse: Codable, Sendable {
     }
 }
 
+/// Local wall times in the account's time zone. These do not represent instants.
+struct ReminderSchedule: Decodable, Equatable, Sendable {
+    enum Slot: String, CaseIterable, Identifiable, Sendable {
+        case morning, afternoon, evening
+        var id: String { rawValue }
+    }
+
+    struct Time: Decodable, Equatable, Sendable {
+        let hour, minute: Int
+        var label: String { String(format: "%02d:%02d", hour, minute) }
+
+        // A fixed UTC day avoids DST gaps and conversions into the phone's time zone.
+        var pickerDate: Date { Date(timeIntervalSinceReferenceDate: Double(hour * 3600 + minute * 60)) }
+
+        init(hour: Int, minute: Int) {
+            self.hour = hour
+            self.minute = minute
+        }
+
+        init(pickerDate: Date) {
+            let total = Int(pickerDate.timeIntervalSinceReferenceDate.rounded(.down))
+            let seconds = (total % 86400 + 86400) % 86400
+            self.init(hour: seconds / 3600, minute: seconds / 60 % 60)
+        }
+    }
+
+    var morning, afternoon, evening: Time
+    let timezone: String
+
+    subscript(slot: Slot) -> Time {
+        get {
+            switch slot {
+            case .morning: morning
+            case .afternoon: afternoon
+            case .evening: evening
+            }
+        }
+        set {
+            switch slot {
+            case .morning: morning = newValue
+            case .afternoon: afternoon = newValue
+            case .evening: evening = newValue
+            }
+        }
+    }
+
+    var offsetLabel: String {
+        guard let zone = TimeZone(identifier: timezone) else { return timezone }
+        let minutes = zone.secondsFromGMT() / 60
+        let fraction = abs(minutes) % 60
+        return "UTC" + (minutes < 0 ? "−" : "+") + String(abs(minutes) / 60)
+            + (fraction == 0 ? "" : String(format: ":%02d", fraction))
+    }
+}
+
 struct LinkCodeResponse: Codable, Sendable {
     let code: String
     let expiresInSeconds: Int

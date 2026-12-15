@@ -1,7 +1,12 @@
 import SwiftUI
 
 struct MainTabView: View {
+    #if DEBUG && targetEnvironment(simulator)
+    @State private var selectedTab: MainTab =
+        ProcessInfo.processInfo.environment["VERGE_OPEN_PROFILE"] == "1" ? .me : .today
+    #else
     @State private var selectedTab: MainTab = .today
+    #endif
     @Environment(\.theme) private var t
 
     var body: some View {
