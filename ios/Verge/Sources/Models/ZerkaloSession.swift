@@ -41,9 +41,32 @@ struct ZerkaloDeck: Decodable {
     }
 }
 
-/// Lives only inside the presented sheet. A redraw or a trip to the rules never rolls a die.
+/// Pausing keeps the current face and the number of unused rerolls.
 struct ZerkaloSession {
-    enum Phase: Equatable { case welcome, ready, card, action, finished }
+    enum Phase: String, Codable { case welcome, ready, card, action, finished }
+    private struct Progress: Codable {
+        let phase: Phase
+        let direction: Int
+        let faces: [Int]
+    }
+
+    func snapshot() throws -> String {
+        let state = Progress(phase: phase, direction: directionIndex, faces: shown.map(\.face))
+        return String(decoding: try JSONEncoder().encode(state), as: UTF8.self)
+    }
+
+    mutating func restore(_ snapshot: String) throws {
+        let state = try JSONDecoder().decode(Progress.self, from: Data(snapshot.utf8))
+        guard deck.directions.indices.contains(state.direction), state.faces.count <= 3,
+              Set(state.faces).count == state.faces.count, state.phase != .finished, state.phase != .welcome,
+              (state.phase == .ready) == state.faces.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+        let choices = deck.directions[state.direction].cards
+        let cards = state.faces.compactMap { face in choices.first { $0.face == face } }
+        guard cards.count == state.faces.count else { throw CocoaError(.fileReadCorruptFile) }
+        directionIndex = state.direction
+        shown = cards
+        phase = state.phase
+    }
 
     let deck: ZerkaloDeck
     private(set) var phase: Phase = .welcome

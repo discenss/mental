@@ -1,19 +1,21 @@
 import XCTest
 
 @MainActor final class MirrorPhoneUITests: XCTestCase {
-    private func signedInApp(game: Bool) throws -> XCUIApplication {
+    private func signedInApp(game: Bool, profile: String = "routes") throws -> XCUIApplication {
         guard let file = ProcessInfo.processInfo.environment["VERGE_LIVE_CONFIG"],
               let contents = FileManager.default.contents(atPath: file),
               let config = try JSONSerialization.jsonObject(with: contents) as? [String:Any],
               let accounts = config["accounts"] as? [String:[String:Any]],
-              let login = accounts[game ? "demo" : "routes"]?["token"] as? String,
-              let base = config["base"] as? String, base == "http://127.0.0.1:49751"
+              let login = accounts[game ? "demo" : profile]?["token"] as? String,
+              let base = config["base"] as? String, let url = URL(string: base),
+              url.scheme == "http", url.host == "127.0.0.1", url.port != nil
         else { throw XCTSkip("Requires the local simulator fixture") }
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-verge_qa_token",login,"-verge_qa_onboarded","YES",
                                "-AppleLanguages","(ru)","-AppleLocale","ru_RU",
                                "-ridge_base_url_override",base]
+        app.launchEnvironment["VERGE_QA_MIRROR_RUN"] = UUID().uuidString
         if game { app.launchArguments += ["-verge_qa_zerkalo", "YES"] }
         app.launch()
         return app
@@ -69,7 +71,11 @@ import XCTest
         XCTAssertTrue(app.buttons["today.chooseRoute"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["lifeMap.entry"].isHittable)
         XCTAssertTrue(app.buttons["today.chooseRoute"].isHittable)
+        XCTAssertTrue(app.buttons["zerkalo.entry"].exists)
         shot(app, "Сегодня")
+        tap("tab.history")
+        tap("tab.me")
+        tap("tab.today")
         tap("today.chooseRoute")
         XCTAssertTrue(app.buttons["route.quick"].waitForExistence(timeout: 5))
         shot(app, "Выбор маршрута")
@@ -104,13 +110,24 @@ import XCTest
         tap("lifeMap.pause")
         tap("lifeMap.close")
         tap("route.quick")
-        tap("quick.topic.1")
-        tap("quick.case.BOUND")
-        tap("quick.goal.BOUND")
+        XCTAssertTrue(app.buttons["quick.own"].waitForExistence(timeout: 5))
+        shot(app, "Первый вопрос")
+        tap("quick.own")
+        XCTAssertTrue(app.buttons["quick.dictate"].waitForExistence(timeout: 3))
+        tap("quick.own")
+        for (i, index) in [1,0,2,0,0,0,0].enumerated() {
+            if i == 5 { shot(app, "Уточнение") }
+            tap("quick.option.\(i + 1).\(index)")
+        }
         XCTAssertTrue(app.buttons["quick.about"].waitForExistence(timeout: 5))
-        shot(app, "Подбор за три вопроса")
+        XCTAssertTrue(app.staticTexts["quick.result.BOUND"].exists)
+        XCTAssertTrue(app.buttons["quick.other"].exists)
+        shot(app, "Подбор программы")
         tap("route.dismiss")
-        app.tabBars.buttons["Путь"].tap()
+        tap("tab.path")
+        XCTAssertFalse(app.buttons["lifeMap.entry"].exists)
+        XCTAssertFalse(app.buttons["zerkalo.entry"].exists)
+        shot(app, "Путь")
         tap("Выбрать маршрут")
         XCTAssertTrue(app.buttons["route.quick"].waitForExistence(timeout: 5))
         tap("route.catalog")
@@ -147,9 +164,94 @@ import XCTest
         shot(app, "Локальный вопрос")
     }
 
+    func testTodayWithProgram() throws {
+        let app = try signedInApp(game: false, profile: "active")
+        if app.navigationBars.buttons["Закрыть"].waitForExistence(timeout: 3) {
+            app.navigationBars.buttons["Закрыть"].tap()
+        }
+        let entry = app.buttons["zerkalo.entry"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["lifeMap.entry"].isHittable)
+        XCTAssertTrue(entry.isHittable)
+        XCTAssertFalse(app.buttons["today.chooseRoute"].exists)
+        shot(app, "Сегодня с программой")
+        app.buttons["tab.path"].tap()
+        XCTAssertTrue(app.buttons["tab.path"].isSelected)
+        XCTAssertFalse(app.buttons["lifeMap.entry"].exists)
+        XCTAssertFalse(app.buttons["zerkalo.entry"].exists)
+        shot(app, "Путь с программой")
+    }
+
+    func testClassicSharesDay() throws {
+        let app = try signedInApp(game: false)
+        func tap(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
+            let button = app.buttons[id].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 6), id, file: file, line: line)
+            if !button.isHittable { app.swipeUp() }
+            button.tap()
+        }
+        tap("zerkalo.entry")
+        tap("Другие режимы")
+        tap("Классическая игра")
+        tap("zerkalo.roll")
+        XCTAssertTrue(app.buttons["zerkalo.early"].waitForExistence(timeout: 5))
+        tap("zerkalo.close")
+        tap("zerkalo.entry")
+        tap("zerkalo.early")
+        tap("zerkalo.finish")
+        XCTAssertFalse(app.buttons["zerkalo.replay"].exists)
+        tap("zerkalo.return")
+        let entry = app.buttons["zerkalo.entry"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 6))
+        XCTAssertFalse(entry.isEnabled)
+    }
+
+    func testOneSituationPerDay() throws {
+        let app = try signedInApp(game: false)
+        let entry = app.buttons["zerkalo.entry"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 8))
+        if !entry.isHittable { app.swipeUp() }
+        entry.tap()
+        XCTAssertTrue(app.buttons["mirror.close"].waitForExistence(timeout: 5))
+        app.buttons["mirror.close"].tap()
+        XCTAssertTrue(entry.waitForExistence(timeout: 6))
+        XCTAssertTrue(entry.isEnabled)
+        entry.tap()
+        let web = app.webViews.firstMatch
+        let topic = web.textViews.firstMatch
+        XCTAssertTrue(topic.waitForExistence(timeout: 8))
+        if !topic.isHittable { web.swipeUp() }
+        topic.tap()
+        topic.typeText("Снова спор с другом")
+        let roll = web.buttons["Бросить кубик"]
+        if !roll.isHittable { web.swipeUp() }
+        roll.tap()
+        let branch = web.buttons["Завершить с этим ответом"]
+        XCTAssertTrue(branch.waitForExistence(timeout: 9))
+        let reply = web.textViews.firstMatch
+        if !reply.isHittable { web.swipeUp() }
+        reply.tap()
+        reply.typeText("Хочу сохранить дружбу")
+        if !branch.isHittable { web.swipeUp() }
+        branch.tap()
+        let close = web.buttons["Закрыть «Зеркало»"]
+        XCTAssertTrue(close.waitForExistence(timeout: 6))
+        XCTAssertFalse(web.buttons["Начать заново"].exists)
+        if !close.isHittable { web.swipeUp() }
+        close.tap()
+        XCTAssertTrue(entry.waitForExistence(timeout: 7))
+        XCTAssertFalse(entry.isEnabled)
+        shot(app, "На сегодня всё")
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(entry.waitForExistence(timeout: 7))
+        XCTAssertFalse(entry.isEnabled)
+    }
+
     func testGuestCardAndRequiredAnswer() {
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchEnvironment["VERGE_QA_MIRROR_RUN"] = UUID().uuidString
         app.launchArguments = ["-verge_qa_reset","YES","-verge_qa_manual_voice","YES","-AppleLanguages","(ru)","-AppleLocale","ru_RU",
                                "-ridge_base_url_override","http://127.0.0.1:49617"]
         app.launch()
@@ -162,6 +264,8 @@ import XCTest
         let roll = web.buttons["Бросить кубик"]
         XCTAssertTrue(roll.waitForExistence(timeout: 10))
         XCTAssertFalse(roll.isEnabled)
+        XCTAssertTrue(web.textViews.firstMatch.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.45)
         shot(app, "01-Начало")
         XCTAssertFalse(web.buttons["Отказать коллеге"].exists)
         let dictate = web.buttons["Надиктовать"]
@@ -207,5 +311,21 @@ import XCTest
         shot(app, "03-Продолжение")
         app.buttons["mirror.close"].tap()
         XCTAssertTrue(app.buttons["Остаться"].waitForExistence(timeout: 4))
+        app.buttons["Сделать паузу"].tap()
+        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(entry.waitForExistence(timeout: 7))
+        if !entry.isHittable { app.swipeUp() }
+        entry.tap()
+        XCTAssertTrue(web.staticTexts["Ход 2"].waitForExistence(timeout: 10))
+        XCTAssertFalse(web.buttons["Бросить кубик"].exists)
+        XCTAssertFalse(app.buttons["Другие режимы"].exists)
+        shot(app, "После паузы")
+        app.buttons["mirror.close"].tap()
+        XCTAssertTrue(app.buttons["Завершить на сегодня"].waitForExistence(timeout: 4))
+        app.buttons["Завершить на сегодня"].tap()
+        XCTAssertTrue(entry.waitForExistence(timeout: 6))
+        XCTAssertFalse(entry.isEnabled)
     }
 }

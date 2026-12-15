@@ -1103,7 +1103,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выберите маршрут — и здесь появится карта пройденного."
+            "value" : "Выбери программу, чтобы здесь появились недели, пройденные дни и итоги."
           }
         }
       }
@@ -2699,7 +2699,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Можно вернуться с тем же вопросом или с новым."
+            "value" : "Новую ситуацию можно будет разобрать завтра."
           }
         }
       }
@@ -2765,7 +2765,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В этой партии ответы остаются у вас."
+            "value" : "Одна ситуация в день. До полуночи можно вернуться к тому же вопросу. Ответы остаются у вас."
           }
         }
       }
@@ -2792,17 +2792,6 @@
         }
       }
     },
-    "zerkalo.replay" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сыграть ещё раз"
-          }
-        }
-      }
-    },
     "zerkalo.reroll" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2820,7 +2809,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вернуться в «Путь»"
+            "value" : "Закрыть «Зеркало»"
           }
         }
       }

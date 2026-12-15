@@ -27,30 +27,79 @@ struct MirrorQuestion: Codable, Sendable {
 
 struct MirrorEntry: View {
     let open: () -> Void
+    @ObservedObject private var day = MirrorDay.shared
     @Environment(\.theme) private var t
     var body: some View {
+        let available = day.ticket(for: MirrorDay.owner(guest: false)) != nil
         Button(action: open) {
             HStack(spacing: 14) {
                 ProgramArtwork(code: "mirror", size: 62, fallback: "die.face.5")
                 VStack(alignment: .leading, spacing: 5) {
                     Text("Зеркало").font(t.font.stepTitle)
-                    Text("Разобрать ситуацию за несколько ходов").font(t.font.caption).foregroundStyle(t.inkMuted)
+                    Text(day.caption(guest: false)).font(t.font.caption).foregroundStyle(t.inkMuted)
                 }.multilineTextAlignment(.leading)
                 Spacer()
-                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(t.inkMuted)
+                Image(systemName: available ? "chevron.right" : "checkmark.circle.fill")
+                    .font(available ? .footnote : .title3).foregroundStyle(available ? t.inkMuted : t.action)
             }
             .foregroundStyle(t.ink).padding(t.spacing.l)
             .background(t.surface, in: .rect(cornerRadius: t.corners.practice))
             .overlay(RoundedRectangle(cornerRadius: t.corners.practice).strokeBorder(t.border))
-        }.buttonStyle(.plain).accessibilityIdentifier("zerkalo.entry")
+        }.buttonStyle(MirrorCardStyle()).disabled(!available).accessibilityIdentifier("zerkalo.entry")
+    }
+}
+
+// Keep the next available day legible after the button becomes inactive.
+private struct MirrorCardStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.75 : 1)
     }
 }
 
 struct MirrorPlayView: View {
-    var guest = false
+    @ObservedObject private var day = MirrorDay.shared
+    @Environment(\.dismiss) private var dismiss
+    @State private var ticket: MirrorDay.Ticket?
+    let guest: Bool
+
+    init(guest: Bool = false) {
+        self.guest = guest
+        _ticket = State(initialValue: MirrorDay.shared.ticket(for: MirrorDay.owner(guest: guest)))
+    }
+
+    var body: some View {
+        Group {
+            if let ticket {
+                if ticket.kind == .classic || (ticket.snapshot == "" && ZerkaloQA.opensClassic) {
+                    ZerkaloView(ticket: ticket)
+                } else {
+                    MirrorRoundView(guest: guest, ticket: ticket)
+                }
+            } else {
+                ContentUnavailableView {
+                    Label("Зеркало", systemImage: "die.face.5")
+                } description: {
+                    Text(day.caption(guest: guest))
+                } actions: {
+                    Button("Закрыть") { dismiss() }
+                }
+            }
+        }
+        .onChange(of: day.today) { _, _ in dismiss() }
+    }
+}
+
+private struct MirrorRoundView: View {
+    let guest: Bool
+    let ticket: MirrorDay.Ticket
+    init(guest: Bool, ticket: MirrorDay.Ticket) {
+        self.guest = guest
+        self.ticket = ticket
+        _bridge = StateObject(wrappedValue: MirrorBridge(ticket: ticket))
+    }
     @Environment(\.theme) private var t
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var bridge = MirrorBridge()
+    @StateObject private var bridge: MirrorBridge
     @State private var offer: MapAssistant?
     @State private var confirming = false
     @State private var unavailable = false
@@ -68,7 +117,7 @@ struct MirrorPlayView: View {
                         Label("Не удалось открыть игру", systemImage: "die.face.5")
                     } actions: {
                         Button("Попробовать ещё раз") { bridge.load() }
-                        Button("Классическая игра") { classic = true }
+                        if !bridge.playing { Button("Классическая игра") { classic = true } }
                     }
                     .background(t.paper)
                 }
@@ -76,7 +125,7 @@ struct MirrorPlayView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Закрыть") {
-                        if bridge.dirty { closing = true } else { dismiss() }
+                        if !bridge.finished && (bridge.dirty || bridge.playing) { closing = true } else { dismiss() }
                     }.accessibilityIdentifier("mirror.close")
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
@@ -94,17 +143,22 @@ struct MirrorPlayView: View {
                                 .labelStyle(.titleAndIcon).font(t.font.caption)
                         }.disabled(bridge.finished).accessibilityIdentifier("mirror.ai")
                     }
-                    Menu {
-                        Button("Классическая игра", systemImage: "rectangle.stack") { classic = true }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
-                    }.accessibilityLabel("Другие режимы")
+                    if !bridge.playing {
+                        Menu {
+                            Button("Классическая игра", systemImage: "rectangle.stack") { classic = true }
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
+                        }.accessibilityLabel("Другие режимы")
+                    }
                 }
             }
         }
         .tint(t.action)
         .interactiveDismissDisabled()
-        .sheet(isPresented: $classic) { ZerkaloView() }
+        .sheet(isPresented: $classic, onDismiss: {
+            if MirrorDay.shared.current != nil { dismiss() }
+        }) { ZerkaloView(ticket: ticket) }
+        .onChange(of: bridge.requestedClose) { _, close in if close { dismiss() } }
         .sheet(item: $bridge.voice, onDismiss: { bridge.finishVoice(nil) }) { draft in
             MirrorDictationView(draft: draft) { text in bridge.finishVoice(text) }
         }
@@ -119,8 +173,20 @@ struct MirrorPlayView: View {
         } message: { Text("Проверьте подключение и вход в Verge. Кубик и карты работают без интернета.") }
         .alert("Закрыть «Зеркало»?", isPresented: $closing) {
             Button("Остаться", role: .cancel) {}
-            Button("Закрыть", role: .destructive) { dismiss() }
-        } message: { Text("Текст этой партии не сохранится. Его можно скопировать в истории.") }
+            if bridge.playing {
+                Button("Сделать паузу") { bridge.pause() }
+                Button("Завершить на сегодня", role: .destructive) { bridge.end() }
+            } else {
+                Button("Закрыть", role: .destructive) { dismiss() }
+            }
+        } message: {
+            Text(bridge.playing ? "Можно продолжить до полуночи. Если завершишь сейчас, ответы удалятся, а новую ситуацию можно будет разобрать завтра." :
+                "Черновик не сохранится. Сегодня можно будет начать снова.")
+        }
+        .alert("Не удалось сохранить партию", isPresented: $bridge.storageFailure) {
+            Button("Остаться", role: .cancel) {}
+            Button("Закрыть без последних изменений") { dismiss() }
+        }
     }
 
     @MainActor private func checkProvider() async {
@@ -141,8 +207,48 @@ struct MirrorPlayView: View {
     @Published private(set) var dirty = false
     @Published private(set) var finished = false
     @Published var failed = false
+    @Published private(set) var requestedClose = false
+    @Published private(set) var playing: Bool
+    @Published var storageFailure = false
+    private let ticket: MirrorDay.Ticket
+
+    init(ticket: MirrorDay.Ticket) {
+        self.ticket = ticket
+        self.playing = ticket.snapshot != ""
+    }
+
+    func pause() {
+        web?.evaluateJavaScript("window.mirrorSnapshot()") { [weak self] value, _ in
+            guard let self else { return }
+            do {
+                if let value = value as? String {
+                    try MirrorDay.shared.save(self.ticket, kind: .web, snapshot: value)
+                }
+                self.requestedClose = true
+            } catch { self.storageFailure = true }
+        }
+    }
+
+    func end() {
+        do {
+            try MirrorDay.shared.save(ticket, kind: .web, snapshot: nil)
+            finished = true
+            requestedClose = true
+        } catch { storageFailure = true }
+    }
     @Published var voice: MirrorVoiceDraft?
     private var voiceReply: (@MainActor @Sendable (Any?, String?) -> Void)?
+
+    // SwiftUI is tearing the graph down here. Cancelling pending calls must
+    // not publish changes to the view being destroyed.
+    func detach() {
+        generation += 1
+        work?.cancel()
+        web = nil
+        let reply = voiceReply
+        voiceReply = nil
+        reply?(NSNull(), nil)
+    }
 
     func finishVoice(_ text: String?) {
         let reply = voiceReply
@@ -175,8 +281,17 @@ struct MirrorPlayView: View {
     }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.evaluateJavaScript("typeof window.mirrorAI === 'function'") { [weak self] result, _ in
-            if result as? Bool != true { self?.failed = true }
-            else if self?.provider != nil { webView.evaluateJavaScript("window.mirrorAI(true)") }
+            guard let self else { return }
+            guard result as? Bool == true else { self.failed = true; return }
+            if self.playing {
+                guard let saved = MirrorDay.shared.current, saved.id == self.ticket.id,
+                      let payload = saved.snapshot else { self.requestedClose = true; return }
+                webView.callAsyncJavaScript("return window.mirrorRestore(payload)", arguments: ["payload": payload],
+                                            in: nil, in: .page) { [weak self] result in
+                    if case .failure = result { self?.failed = true }
+                }
+            }
+            if self.provider != nil { webView.evaluateJavaScript("window.mirrorAI(true)") }
         }
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
@@ -190,10 +305,24 @@ struct MirrorPlayView: View {
         guard message.frameInfo.isMainFrame, message.webView === web,
               let msg = message.body as? [String: Any] else { replyHandler(nil, "invalid"); return }
         switch msg["kind"] as? String {
+        case "dismiss":
+            requestedClose = finished
+            replyHandler(finished, nil)
+        case "move":
+            guard !finished, let payload = msg["value"] as? String else { replyHandler(nil, "invalid"); return }
+            let complete = msg["finished"] as? Bool == true
+            do {
+                try MirrorDay.shared.save(ticket, kind: .web, snapshot: complete ? nil : payload)
+                playing = true
+                if complete {
+                    finished = true
+                    assist(nil)
+                }
+                replyHandler(true, nil)
+            } catch { replyHandler(nil, "unavailable") }
         case "state":
             dirty = msg["dirty"] as? Bool ?? true
-            finished = msg["finished"] as? Bool ?? false
-            if finished || msg["reset"] as? Bool == true { assist(nil) }
+            // The page reports drafts. Only a committed move can finish the day.
             replyHandler(true, nil)
         case "dictate":
             guard !finished, voiceReply == nil,
@@ -249,8 +378,7 @@ private struct MirrorPage: UIViewRepresentable {
     func updateUIView(_ view: WKWebView, context: Context) {}
     static func dismantleUIView(_ view: WKWebView, coordinator: ()) {
         let bridge = view.navigationDelegate as? MirrorBridge
-        bridge?.finishVoice(nil)
-        bridge?.assist(nil)
+        bridge?.detach()
         view.configuration.userContentController.removeScriptMessageHandler(forName: "mirror", contentWorld: .page)
         view.navigationDelegate = nil
     }

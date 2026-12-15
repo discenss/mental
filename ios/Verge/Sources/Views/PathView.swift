@@ -9,9 +9,7 @@ struct PathView: View {
     let goToToday: () -> Void
 
     @StateObject private var vm = PathViewModel()
-    @State private var showsLifeMap = false
     @State private var showRoutes = false
-    @State private var showsZerkalo = ZerkaloQA.opensGameOnLaunch
     @EnvironmentObject private var language: LanguageStore
     @Environment(\.theme) private var t
 
@@ -25,9 +23,6 @@ struct PathView: View {
                         ErrorBanner(error: error) { Task { await vm.load() } }
                     }
 
-                    LifeMapEntry(onboarding: false) { showsLifeMap = true }.id(showsLifeMap || showRoutes)
-                    MirrorEntry { showsZerkalo = true }
-
                     if vm.isLoading && vm.status == nil {
                         ProgressView().tint(t.terracotta)
                             .frame(maxWidth: .infinity, minHeight: 200)
@@ -37,13 +32,16 @@ struct PathView: View {
                         insightsSection
                         achievementsSection
                     } else {
-                        EmptyStateCard(icon: "map",
-                                       title: "path.empty",
-                                       message: "path.emptyBody",
-                                       actionTitle: "today.chooseRoute",
-                                       action: { showRoutes = true })
+                        VStack(alignment: .leading, spacing: t.spacing.l) {
+                            WelcomeLandscape()
+                                .aspectRatio(2.1, contentMode: .fit)
+                                .clipShape(.rect(cornerRadius: t.corners.practice))
+                                .accessibilityHidden(true)
+                            Text("path.empty").font(t.font.displaySerif(28))
+                            Text("path.emptyBody").font(t.font.bodyReading).foregroundStyle(t.inkMuted)
+                            AccentButton(title: "today.chooseRoute", icon: "arrow.right") { showRoutes = true }
+                        }.foregroundStyle(t.ink)
                     }
-
                 }
                 .padding(t.spacing.xl)
             }
@@ -55,21 +53,6 @@ struct PathView: View {
                 showRoutes = false
                 goToToday()
             }
-        }
-        .sheet(isPresented: $showsLifeMap) {
-            LifeMapView {
-                showsLifeMap = false
-                goToToday()
-            }
-        }
-        .fullScreenCover(isPresented: $showsZerkalo) {
-            #if DEBUG
-            if UserDefaults.standard.bool(forKey: "verge_qa_zerkalo_classic") {
-                ZerkaloView()
-            } else { MirrorPlayView() }
-            #else
-            MirrorPlayView()
-            #endif
         }
         .task { await vm.load() }
     }

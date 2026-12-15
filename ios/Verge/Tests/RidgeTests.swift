@@ -294,17 +294,84 @@ struct TodayViewModelTests {
 @MainActor
 struct OnboardingViewModelTests {
 
-    @Test("Быстрый подбор охватывает все десять тем")
+    @Test("У каждой из десяти программ есть свой маршрут и уточнение")
     func programs() throws {
         let all = Set(try LifeMapGuide.load().goals.map(\.code))
-        #expect(Set(QuickMatch.groups.flatMap(\.codes)) == all)
-        #expect(Set(QuickMatch.situations.keys) == all)
-        for (index, group) in QuickMatch.groups.enumerated() {
-            for code in group.codes {
-                let choices = QuickMatch.options(group: index, preferred: code)
-                #expect(choices.first == code && Set(choices) == Set(group.codes))
+        #expect(Set(ProgramMatch.codes) == all)
+        #expect(Set(ProgramMatch.probes.keys) == all)
+        for code in all {
+            var quiz = ProgramMatch()
+            for _ in 0..<5 {
+                let question = try #require(quiz.next)
+                #expect(Set(question.options.flatMap(\.codes)) == all)
+                let answer = try #require(question.options.first { $0.codes.contains(code) })
+                quiz.record(answer)
             }
+            #expect(quiz.next?.text == ProgramMatch.probes[code]?.text)
+            for _ in 0..<2 {
+                let answer = try #require(quiz.next?.options.first { $0.codes.contains(code) })
+                quiz.record(answer)
+            }
+            #expect(quiz.next == nil && quiz.answers.count == 7)
+            #expect(quiz.recommendations.first?.code == code)
+            #expect(quiz.recommendations.count == 2)
+            #expect(quiz.recommendations.allSatisfy { !$0.evidence.isEmpty })
         }
+    }
+
+    @Test("Пропуски не дают рекомендаций, ответы можно менять, карта учитывается по желанию")
+    func adaptiveAnswers() throws {
+        var quiz = ProgramMatch()
+        for _ in 0..<10 {
+            #expect(quiz.next != nil)
+            quiz.record(.skipped)
+        }
+        #expect(quiz.next == nil && quiz.recommendations.isEmpty)
+        for _ in 0..<10 { quiz.previous() }
+        let written = ProgramMatch.Answer.free("Мне трудно сказать нет.")
+        quiz.record(written)
+        #expect(quiz.ranking.first?.code == "BOUND")
+        #expect(quiz.previous() == written)
+        #expect(quiz.ranking.allSatisfy { $0.weight == 0 })
+        quiz.mapHints = ["BURN": "Работа"]
+        #expect(quiz.ranking.first?.code == "BURN")
+        for _ in 0..<10 { quiz.record(.skipped) }
+        #expect(quiz.recommendations.isEmpty)
+    }
+
+    @Test("Слабый перевес вызывает уточнение, новый ответ меняет рекомендацию")
+    func adaptiveFollowups() throws {
+        var quiz = ProgramMatch()
+        for index in [1, 0, 2, 0, 0] {
+            let question = try #require(quiz.next)
+            quiz.record(question.options[index])
+        }
+        func select(_ code: String) throws {
+            let answer = try #require(quiz.next?.options.first { $0.codes == [code] })
+            quiz.record(answer)
+        }
+        try select("BURN")
+        try select("BURN")
+        #expect(quiz.next != nil && quiz.recommendations.isEmpty)
+        try select("BURN")
+        #expect(quiz.next == nil && quiz.recommendations.first?.code == "BURN")
+        quiz.previous()
+        try select("BOUND")
+        #expect(quiz.recommendations.first?.code == "BOUND")
+    }
+
+    @Test("Карта не переносит ни черновики, ни скрытые ответы в подбор")
+    func mapHints() throws {
+        var book = LifeMapBook(guide: try LifeMapGuide.load())
+        book.drafts[1] = .init(words: "Мне трудно сказать нет.")
+        #expect(ProgramMatch.hints(from: book).isEmpty)
+        var mark = LifeMapMark("work")
+        mark.concern = .anxious
+        book.marks.append(mark)
+        let hints = ProgramMatch.hints(from: book)
+        #expect(!hints.isEmpty && ProgramMatch().mapHints.isEmpty)
+        book.beginRepeat([1])
+        #expect(book.isRepeating && ProgramMatch.hints(from: book).isEmpty)
     }
 
     @Test("Выбор программы не отправляет нули в старую анкету")

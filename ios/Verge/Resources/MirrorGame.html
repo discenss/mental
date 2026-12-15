@@ -60,6 +60,7 @@
         <div class="z-pack"><canvas></canvas><canvas></canvas><canvas></canvas></div>
       </div>
     </div>
+    <div class="z-day">Одна ситуация в день. Ходы хранятся на устройстве до конца партии. Продолжить можно до полуночи.</div>
     <div class="z-network" role="status" aria-live="polite" hidden></div>
     <div class="z-form">
       <div class="z-labelline">
@@ -100,6 +101,8 @@
 </div>
 
 <style>
+#verge-zerkalo .z-day {font-size:13px;line-height:1.4;opacity:.82;margin:12px 4px 0}
+#verge-zerkalo .z-inplay .z-day {display:none}
 #verge-zerkalo {
   --paper:light-dark(#fbf8f2,#201c19);
   --text:light-dark(#382d27,#f3e7d8);
@@ -2441,7 +2444,7 @@ function actionLabel(){
   notify()
   const cards=mode==='cards'
   const complete=goalIsClose(),locked=drawing||(!done&&!filled())
-  el('.z-main span').textContent=done?'Начать заново':!topic?(cards?'Открыть карту':'Бросить кубик'):complete?'Подвести итог':'Ответить и продолжить'
+  el('.z-main span').textContent=done?'Закрыть «Зеркало»':!topic?(cards?'Открыть карту':'Бросить кубик'):complete?'Подвести итог':'Ответить и продолжить'
   main.dataset.icon=done||complete?'':cards?'next':'roll'
   main.disabled=locked
   branch.hidden=!active||done||turns.length>=limitTurns
@@ -2592,22 +2595,53 @@ function reveal(){
   tick(started)
 }
 
+window.mirrorSnapshot=()=>{
+  if(!topic||done||!active||active.reply)return null
+  return JSON.stringify({topic,point,mode,roundSeed,turns,offered,idx,draft:input.value})
+}
+function checkpoint(){
+  const value=window.mirrorSnapshot()
+  if(value)native({kind:'move',value}).catch(()=>statusLine('Не удалось сохранить вопрос на устройстве.'))
+}
+window.mirrorRestore=json=>{
+  const saved=JSON.parse(json)
+  topic=saved.topic;point=saved.point;turns=saved.turns;mode=saved.mode
+  roundSeed=saved.roundSeed;idx=saved.idx||0
+  offered=saved.offered||[]
+  if(!turns.length||turns[turns.length-1].reply){
+    offered=questionList(turns)
+    active=questionAt(0,pick())
+    turns.push(active)
+    checkpoint()
+  }else active=turns[turns.length-1]
+  input.value=saved.draft||''
+  updateContext()
+  settle(false)
+  return true
+}
 async function commit(e,invert=false){
   e.preventDefault()
   if(drawing||form.hasAttribute('data-edit'))return
   if(done){
-    lastWords=turns.map(t=>t.words)
-    roundSeed=Math.floor(Math.random()*2147483647)
-    offered=[];idx=0
-    topic='';point='';turns=[];done=false;active=null;dieScenes=atRest;input.value='';pointInput.value=''
-    story.open=false
-    cloud=false;statusLine();notify(true)
-    updateContext();settle(false);window.scrollTo(0,0)
+    await native({kind:'dismiss'})
     return
   }
   if(!filled())return
   const finish=turns.length>=limitTurns||!!active&&(invert?!goalIsClose():goalIsClose())
   const draft=input.value.trim()
+  // Persist the move before waiting on an optional remote question. On a cold
+  // restart the same topic and committed answers get an offline question.
+  lock(true)
+  const pending=turns.map(t=>t===active?{...t,reply:draft}:t)
+  try{
+    await native({kind:'move',finished:finish,
+      value:finish?'':JSON.stringify({topic:topic||draft,point,mode,roundSeed,turns:pending})})
+  }catch{
+    lock(false)
+    statusLine('Не удалось сохранить ход. Попробуйте ещё раз.')
+    return
+  }
+  lock(false)
   if(topic)active.reply=draft
   else topic=draft
   input.value='';input.blur()
@@ -2627,6 +2661,7 @@ async function commit(e,invert=false){
   window.scrollTo(0,0)
   active=questionAt(0,pick())
   turns.push(active)
+  checkpoint()
   updateContext()
   el('.z-form-label').textContent='Ваш ответ'
   input.placeholder='Ваш ответ…'
@@ -2662,6 +2697,7 @@ pointInput.addEventListener('keydown',e=>{
 })
 function replacePrompt(next){
   turns[turns.length-1]=active=next
+  checkpoint()
   story.open=false
   editConcern(false)
   updateContext()
@@ -2735,6 +2771,7 @@ again.onclick=()=>{if(!drawing&&!done)reveal()}
 function changeMode(next){
   if(mode===next)return
   mode=next
+  if(active&&!done)checkpoint()
   actionLabel()
   if(!active&&!drawing){
     setupProp()

@@ -45,11 +45,14 @@ def main() -> None:
         codes = [m.program_code or m.code for m in programs.catalog(db)]
         if len(codes) != 10:
             raise SystemExit("Expected 10 programs")
-        labels = ["catalog", "demo"] + ["start-" + c for c in codes] + ["walk-" + c for c in codes] + ["routes"]
+        labels = ["catalog", "demo", "active"] + ["start-" + c for c in codes] + ["walk-" + c for c in codes] + ["routes"]
         for label in labels:
             uid = identity.resolve_or_create(db, "ios", str(uuid.uuid4())).id
             if label.startswith("walk-"):
                 progression.enroll(db, uid, label[5:], mode="test")
+            elif label == "active":
+                # Keep an active route for UI tests even after the 42-day walkthrough.
+                progression.enroll(db, uid, "BOUND", mode="test")
             accounts[label] = {"uid": uid, "token": auth.issue_token(uid)["access_token"]}
 
     config = dict(base="http://127.0.0.1:49751", catalog=codes, walk=codes, accounts=accounts)

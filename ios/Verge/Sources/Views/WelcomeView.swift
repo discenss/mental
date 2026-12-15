@@ -11,6 +11,7 @@ struct WelcomeView: View {
     @Environment(\.dynamicTypeSize) private var type
     @State private var catalog = false
     @State private var mirror = false
+    @ObservedObject private var mirrorDay = MirrorDay.shared
 
     private let jade = Color(light: 0x2B6458, dark: 0x96C9B3)
     private let blue = Color(light: 0x3B6180, dark: 0xA0BDD7)
@@ -41,12 +42,13 @@ struct WelcomeView: View {
                                symbol: "map", color: jade, id: "map", note: "20 вопросов  ·  около 20 минут") {
                             onStart(.map)
                         }
-                        choice("Подобрать программу", detail: "3 коротких вопроса · можно уточнить с ИИ",
+                        choice("Подобрать программу", detail: "7–10 вопросов · 3–5 минут",
                                symbol: "checklist", color: t.action, id: "questions") { onStart(.questions) }
                         choice("Все программы", detail: "Можно посмотреть без входа",
                                symbol: "books.vertical", color: blue, id: "catalog") { catalog = true }
-                        choice("Сыграть в «Зеркало»", detail: "Разобрать ситуацию без входа",
+                        choice("Зеркало", detail: mirrorDay.caption(guest: true),
                                symbol: "die.face.5", color: jade, id: "mirror") { mirror = true }
+                            .disabled(mirrorDay.ticket(for: "guest") == nil)
                     }
                     .padding(.horizontal, 21)
                     .padding(.top, 18)

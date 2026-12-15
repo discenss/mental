@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Карта, подбор за три шага или самостоятельный выбор из каталога.
+/// Карта, адаптивный подбор или самостоятельный выбор из каталога.
 struct OnboardingView: View {
     var entry: EntryChoice = .signIn
     var choosingRoute = false
@@ -31,27 +31,30 @@ struct OnboardingView: View {
                     }.padding(.horizontal, t.spacing.xl).padding(.top, 12)
                 } else if vm.step != .intake { header }
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: t.spacing.xl) {
-                        if let error = vm.error {
-                            ErrorBanner(error: error) { vm.loadCatalog() }
-                        }
+                ScrollViewReader { reader in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: t.spacing.xl) {
+                            if let error = vm.error {
+                                ErrorBanner(error: error) { vm.loadCatalog() }
+                            }
 
-                        if choosingRoute && vm.step != .intake {
-                            routeOptions
-                        } else {
-                            switch vm.step {
-                            case .language:  languageStep
-                            case .intro:     introStep
-                            case .intake:
-                                QuickMatchView(modules: vm.modules, back: { vm.step = .intro },
-                                               catalog: { showModulePicker = true },
-                                               select: { selectedProgram = $0 })
-                            case .reminders: remindersStep
+                            if choosingRoute && vm.step != .intake {
+                                routeOptions
+                            } else {
+                                switch vm.step {
+                                case .language:  languageStep
+                                case .intro:     introStep
+                                case .intake:
+                                    QuickMatchView(modules: vm.modules, back: { vm.step = .intro },
+                                                   catalog: { showModulePicker = true },
+                                                   select: { selectedProgram = $0 },
+                                                   scrollToStart: { reader.scrollTo("match.start", anchor: .top) })
+                                case .reminders: remindersStep
+                                }
                             }
                         }
+                        .padding(t.spacing.xl)
                     }
-                    .padding(t.spacing.xl)
                 }
 
                 if !choosingRoute && vm.step != .intake { bottomBar }
@@ -174,7 +177,7 @@ struct OnboardingView: View {
                         .background(t.dustyBlue.opacity(0.12), in: Circle())
                     VStack(alignment: .leading, spacing: t.spacing.xs) {
                         Text("Пройти короткий опрос").font(t.font.stepTitle)
-                        Text("3 вопроса · рекомендация программы").font(t.font.caption).foregroundStyle(t.inkMuted)
+                        Text("7–10 вопросов · 3–5 минут").font(t.font.caption).foregroundStyle(t.inkMuted)
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right").font(.footnote).foregroundStyle(t.inkMuted)
@@ -199,7 +202,7 @@ struct OnboardingView: View {
             PageCard {
                 Label("Подобрать программу", systemImage: "signpost.right")
                     .font(t.font.stepTitle).foregroundStyle(t.action)
-                Text("Три вопроса о том, что происходит сейчас и что хочется изменить.")
+                Text("Пять вопросов о твоей жизни и несколько уточнений по ответам. Обычно это занимает 3–5 минут.")
                 Text("Подбор поможет выбрать тему. Он не заменяет консультацию специалиста.")
                     .font(t.font.caption).foregroundStyle(t.inkMuted)
             }
