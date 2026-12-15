@@ -22,7 +22,7 @@ struct TodayView: View {
     @State private var showSelfcheck = false
     @State private var visit: ProgramVisit?
     @State private var showRoutes = false
-    @State private var showMirror = false
+    @State private var showMirror = ZerkaloQA.opensGameOnLaunch
     @State private var mapRevision = 0
 
     /// Куда вернулись при последнем скролле (см. `scrollAnchor(_:space:)`) — нужно,
@@ -43,6 +43,7 @@ struct TodayView: View {
                         VStack(alignment: .leading, spacing: t.spacing.section) {
                             LifeMapEntry(onboarding: false) { visit = .map }
                                 .id(mapRevision)
+                            if vm.hasRoute { MirrorEntry { showMirror = true } }
                             if let error = vm.error {
                                 ErrorBanner(error: error) { vm.load() }
                                     .onAppear { if error.requiresSignOut { auth.handleUnauthorized() } }
@@ -218,7 +219,7 @@ struct TodayView: View {
                 Label("Подбор программы", systemImage: "signpost.right")
                     .font(t.font.caption).foregroundStyle(t.action)
                 Text("С чего начать?").font(t.font.displaySerif(28))
-                Text("Подбери программу по своей карте или ответь на три коротких вопроса.")
+                Text("Ответь на 7–10 вопросов или выбери программу по своей карте жизни.")
                     .font(t.font.bodyReading).foregroundStyle(t.inkMuted)
                 AccentButton(title: "Выбрать маршрут", icon: "arrow.right") { showRoutes = true }
                     .accessibilityIdentifier("today.chooseRoute")
@@ -263,7 +264,6 @@ struct TodayView: View {
                 }.accessibilityIdentifier("program.compare")
             } else {
                 Text("На старте не было ответов для сравнения. Можно запомнить этот момент и вернуться к нему позже.")
-                AccentButton(title: "Открыть карту жизни", icon: "map") { visit = .map }
             }
             GhostButton(title: "Выбрать маршрут", icon: "signpost.right") { showRoutes = true }
                 .accessibilityIdentifier("today.chooseRoute")

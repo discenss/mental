@@ -3,14 +3,15 @@ import SwiftUI
 struct ZerkaloView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var t
-    @State private var deck: ZerkaloDeck?
+    let ticket: MirrorDay.Ticket
+    @State private var initial: ZerkaloSession?
     @State private var failed = false
 
     var body: some View {
         NavigationStack {
             Group {
-                if let deck {
-                    ZerkaloGame(session: ZerkaloQA.firstGame(deck: deck))
+                if let initial {
+                    ZerkaloGame(session: initial, ticket: ticket)
                 } else if failed {
                     VStack(spacing: t.spacing.l) {
                         Text("zerkalo.loadError")
@@ -32,17 +33,24 @@ struct ZerkaloView: View {
             }
         }
         .presentationDetents([.large])
-        .onAppear { if deck == nil { load() } }
+        .onAppear { if initial == nil { load() } }
     }
 
     private func load() {
-        do { deck = try ZerkaloDeck.load(); failed = false }
+        do {
+            var session = ZerkaloQA.firstGame(deck: try ZerkaloDeck.load())
+            if let saved = ticket.snapshot, !saved.isEmpty { try session.restore(saved) }
+            initial = session
+            failed = false
+        }
         catch { failed = true }
     }
 }
 
 private struct ZerkaloGame: View {
     @State var session: ZerkaloSession
+    let ticket: MirrorDay.Ticket
+    @State private var saveFailed = false
     @Environment(\.theme) private var t
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -71,6 +79,9 @@ private struct ZerkaloGame: View {
             }
         }
         .foregroundStyle(t.ink)
+        .alert("Не удалось сохранить ход. Попробуй ещё раз.", isPresented: $saveFailed) {
+            Button("Закрыть", role: .cancel) {}
+        }
         .sheet(isPresented: $showsRules) {
             NavigationStack {
                 ScrollView {
@@ -181,10 +192,6 @@ private struct ZerkaloGame: View {
         case .finished:
             AccentButton(title: "zerkalo.return") { dismiss() }
                 .accessibilityIdentifier("zerkalo.return")
-            GhostButton(title: "zerkalo.replay", style: .plain) {
-                handleTap { session = ZerkaloQA.newGame(deck: session.deck) }
-            }
-            .accessibilityIdentifier("zerkalo.replay")
         }
     }
 
@@ -193,6 +200,14 @@ private struct ZerkaloGame: View {
         let now = ContinuousClock.now
         guard now >= nextTap else { return }
         nextTap = now.advanced(by: .milliseconds(300))
+        let previous = session
         action()
+        do {
+            let value = session.phase == .finished ? nil : try session.snapshot()
+            try MirrorDay.shared.save(ticket, kind: .classic, snapshot: value)
+        } catch {
+            session = previous
+            saveFailed = true
+        }
     }
 }

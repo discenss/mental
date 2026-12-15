@@ -5,9 +5,9 @@ import Foundation
 /// Работает только в Debug (`#if DEBUG`); в Release/Beta все точки входа — обычное поведение.
 /// Аргументы запуска (`xcrun simctl launch … ` или `XCUIApplication.launchArguments`):
 ///
-/// - `-verge_qa_zerkalo YES` — приложение открывается на вкладке «Путь» с уже открытым листом игры;
+/// - `-verge_qa_zerkalo YES` — приложение открывается на вкладке «Сегодня» с уже открытым листом игры;
 /// - `-verge_qa_zerkalo_seed <число>` — кубик детерминирован: тот же seed даёт те же карты в том же порядке
-///   (после «Сыграть ещё раз» последовательность начинается заново);
+///   (в новой партии последовательность начинается заново);
 /// - `-verge_qa_zerkalo_phase welcome|card|action|finished` — стартовая фаза партии
 ///   (card — первая карта первого направления уже брошена).
 ///
@@ -34,6 +34,14 @@ enum ZerkaloQA {
     }
 
     /// Открывать ли игру сразу при запуске.
+    static var opensClassic: Bool {
+        #if DEBUG
+        return arguments.value("verge_qa_zerkalo_classic") == "YES"
+        #else
+        return false
+        #endif
+    }
+
     static var opensGameOnLaunch: Bool {
         #if DEBUG
         return arguments.value("verge_qa_zerkalo") == "YES"
