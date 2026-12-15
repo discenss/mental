@@ -2,25 +2,28 @@ import SwiftUI
 
 /// Главный экран: день маршрута.
 ///
-/// Композиция взята с `TodayView` Rhythmos: hero-заголовок вместо навбара (компактный,
-/// 152pt — заголовок дня живёт отдельно под ним), `ScrollView` с `.refreshable`,
-/// статус-бар прикрыт блюр-подложкой при скролле, основное действие закреплено
+/// «Тёплый обзор» (v3): компактная шапка `BrandBar` вместо навбара и большого градиентного
+/// hero, единое вступление (приветствие, неделя/день, название дня, фокус абзацем),
+/// практика, затем задание. `ScrollView` с `.refreshable`, основное действие закреплено
 /// внизу экрана (как в `DayFlowView`), а не в конце ленты. Содержание — из Mental.
 ///
 /// Состояния по `status`: `active` (утро/вечер), `selfcheck_due`, `program_test_due`
 /// (v2: входной/финальный тест программы), `completed`.
 struct TodayView: View {
     @StateObject private var vm = TodayViewModel()
-    @EnvironmentObject private var language: LanguageStore
     @EnvironmentObject private var auth: AuthViewModel
     @Environment(\.theme) private var t
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .callout) private var leadLineSpacing: CGFloat = 4
 
     @State private var showAskAI = false
     @State private var showNote = false
     @State private var showEveningFlow = false
     @State private var showSelfcheck = false
-    @State private var showProgramTest = false
-    @State private var showModulePicker = false
+    @State private var visit: ProgramVisit?
+    @State private var showRoutes = false
+    @State private var showMirror = false
+    @State private var mapRevision = 0
 
     /// Куда вернулись при последнем скролле (см. `scrollAnchor(_:space:)`) — нужно,
     /// чтобы вернуться к тому же месту после сворачивания/возврата на экран.
@@ -28,61 +31,54 @@ struct TodayView: View {
     private static let scrollSpace = "todayScroll"
 
     var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .top) {
-                t.paper.ignoresSafeArea()
+        ZStack(alignment: .top) {
+            t.paper.ignoresSafeArea()
 
-                VStack(spacing: 0) {
-                    ScrollViewReader { scrollProxy in
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: t.spacing.xl) {
-                                HeroHeader(dateLine: DateFormatting.heroDate(Date(), language: language.current),
-                                           greeting: TimeOfDay.current().greetingKey.text,
-                                           context: contextLine)
+            VStack(spacing: 0) {
+                // шапка закреплена над лентой, поэтому контент не уходит под статус-бар
+                BrandBar(routeName: vm.enrollment?.name)
 
-                                VStack(alignment: .leading, spacing: t.spacing.l) {
-                                    if let error = vm.error {
-                                        ErrorBanner(error: error) { vm.load() }
-                                            .onAppear { if error.requiresSignOut { auth.handleUnauthorized() } }
-                                    }
-
-                                    content
-                                }
-                                .padding(.horizontal, t.spacing.xl)
-                                .padding(.bottom, t.spacing.xl)
+                ScrollViewReader { scrollProxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: t.spacing.section) {
+                            LifeMapEntry(onboarding: false) { visit = .map }
+                                .id(mapRevision)
+                            if let error = vm.error {
+                                ErrorBanner(error: error) { vm.load() }
+                                    .onAppear { if error.requiresSignOut { auth.handleUnauthorized() } }
                             }
-                        }
-                        .coordinateSpace(name: Self.scrollSpace)
-                        .onPreferenceChange(ScrollAnchorKey.self) { updateTopAnchor($0) }
-                        .onChange(of: scrollRestoreTrigger) { _ in restoreScroll(using: scrollProxy) }
-                        .refreshable { await vm.refresh() }
-                    }
 
-                    if let primary = primaryAction {
-                        bottomBar(primary)
+                            if let warning = vm.mapProblem {
+                                Text(warning).font(t.font.caption).foregroundStyle(t.safety)
+                            }
+                            content
+                        }
+                        .padding(.horizontal, t.spacing.section)
+                        .padding(.top, t.spacing.xl)
+                        .padding(.bottom, t.spacing.xxl)
                     }
+                    .coordinateSpace(name: Self.scrollSpace)
+                    .onPreferenceChange(ScrollAnchorKey.self) { updateTopAnchor($0) }
+                    .onChange(of: scrollRestoreTrigger) { _ in restoreScroll(using: scrollProxy) }
+                    .refreshable { await vm.refresh() }
                 }
 
-                // Без системного navigation bar контент скроллится прямо под статус-бар/Dynamic
-                // Island — эта подложка держит зону читаемой независимо от скролла.
-                Rectangle()
-                    .fill(.ultraThinMaterial)
-                    .frame(height: proxy.safeAreaInsets.top)
-                    .ignoresSafeArea(edges: .top)
-                    .allowsHitTesting(false)
+                if let primary = primaryAction {
+                    bottomBar(primary)
+                }
             }
         }
-        .navigationBarHidden(true)             // hero заменяет навбар
+        .navigationBarHidden(true)             // шапку рисует BrandBar
         .task {
+            mapRevision += 1
             vm.load()
-            await vm.loadModules(language: language.current.rawValue)
         }
         .onDisappear { vm.cancelLoading() }
         .sheet(isPresented: $showAskAI) { AskAIView(context: aiContext) }
         .sheet(isPresented: $showNote) {
             NoteSheet { text in Task { await vm.addNote(text) } }
         }
-        .sheet(isPresented: $showEveningFlow) {
+        .sheet(isPresented: $showEveningFlow, onDismiss: { mapRevision += 1 }) {
             DayFlowView(vm: vm) { showEveningFlow = false }
         }
         .sheet(isPresented: $showSelfcheck) {
@@ -93,20 +89,16 @@ struct TodayView: View {
                 }
             }
         }
-        .sheet(isPresented: $showProgramTest) {
-            if let eid = vm.eid {
-                ProgramTestView(eid: eid) {
-                    showProgramTest = false
-                    vm.load()
-                }
+        .sheet(item: $visit, onDismiss: { mapRevision += 1; vm.refreshProgram() }) { item in
+            LifeMapView(visit: item) {
+                visit = nil
+                vm.load()
             }
         }
-        .sheet(isPresented: $showModulePicker) {
-            ModulePickerSheet(modules: vm.modules) { code in
-                showModulePicker = false
-                Task { await vm.enroll(in: code) }
-            }
+        .sheet(isPresented: $showRoutes, onDismiss: { mapRevision += 1; vm.load() }) {
+            OnboardingView(choosingRoute: true) { showRoutes = false }
         }
+        .fullScreenCover(isPresented: $showMirror) { MirrorPlayView() }
         // Вводный экран недели — отдельный шит, а не карточка в ленте (показывается
         // один раз, в день 1; флаг выставляет vm при загрузке дня).
         .sheet(isPresented: $vm.showWeekIntro) {
@@ -118,10 +110,10 @@ struct TodayView: View {
         }
     }
 
-    private var contextLine: String? {
-        guard let day = vm.day, day.isActive, let w = day.week, let d = day.day else {
-            return vm.enrollment?.name
-        }
+    /// «Неделя N · День M» — только достоверные данные модели; без общего номера дня и
+    /// без хардкода длины программы.
+    private func weekDayLine(_ day: DayResponse) -> String? {
+        guard let w = day.week, let d = day.day else { return nil }
         return L10n("today.weekDay").format(w, d)
     }
 
@@ -138,6 +130,9 @@ struct TodayView: View {
     private struct PrimaryAction {
         let title: LocalizedStringKey
         var isLoading = false
+        var icon: String? = nil
+        /// Пояснение результата под кнопкой (для «Открыть день»).
+        var hint: LocalizedStringKey? = nil
         let action: () -> Void
     }
 
@@ -146,7 +141,9 @@ struct TodayView: View {
               !day.isCompleted, !day.isSelfcheckDue, !day.isProgramTestDue,
               !vm.isDoneToday else { return nil }
         if vm.session == .morning {
-            return PrimaryAction(title: "today.openDay", isLoading: vm.isSubmitting) {
+            // чтение практики и заметки день не продвигают — только эта кнопка
+            return PrimaryAction(title: "today.openDay", isLoading: vm.isSubmitting,
+                                 icon: "arrow.right", hint: "today.openDayHint") {
                 Task { await vm.openDay() }
             }
         }
@@ -154,11 +151,22 @@ struct TodayView: View {
     }
 
     private func bottomBar(_ primary: PrimaryAction) -> some View {
-        AccentButton(title: primary.title, isLoading: primary.isLoading, action: primary.action)
-            .padding(.horizontal, t.spacing.xl)
-            .padding(.vertical, t.spacing.m)
-            .background(t.paper)
-            .overlay(alignment: .top) { Divider().foregroundStyle(t.border) }
+        VStack(spacing: t.spacing.s) {
+            AccentButton(title: primary.title, isLoading: primary.isLoading,
+                         icon: primary.icon, action: primary.action)
+            // на accessibility-размерах пояснение скрыто, чтобы не съедать ленту
+            if let hint = primary.hint, !dynamicTypeSize.isAccessibilitySize {
+                Text(hint)
+                    .font(t.font.caption)
+                    .foregroundStyle(t.inkMuted)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, t.spacing.section)
+        .padding(.vertical, t.spacing.m)
+        .background(t.paper)
+        .overlay(alignment: .top) { Divider().foregroundStyle(t.border) }
     }
 
     // MARK: - Сохранение позиции скролла
@@ -203,29 +211,60 @@ struct TodayView: View {
         if vm.isLoading && vm.day == nil {
             ProgressView().tint(t.terracotta).frame(maxWidth: .infinity, minHeight: 160)
         } else if !vm.hasRoute {
-            EmptyStateCard(icon: "compass.drawing",
-                           title: "today.noRoute",
-                           message: "today.noRouteBody",
-                           actionTitle: "today.chooseRoute") { showModulePicker = true }
+            PageCard {
+                Label("Подбор программы", systemImage: "signpost.right")
+                    .font(t.font.caption).foregroundStyle(t.action)
+                Text("С чего начать?").font(t.font.displaySerif(28))
+                Text("Подбери программу по своей карте или ответь на три коротких вопроса.")
+                    .font(t.font.bodyReading).foregroundStyle(t.inkMuted)
+                AccentButton(title: "Выбрать маршрут", icon: "arrow.right") { showRoutes = true }
+                    .accessibilityIdentifier("today.chooseRoute")
+            }
+            MirrorEntry { showMirror = true }
         } else if let day = vm.day {
             if day.isCompleted {
                 completedState
             } else if day.isProgramTestDue {
-                programTestDueState(kind: day.testKind ?? .entry)
+                if let eid = vm.eid, let kind = day.testKind {
+                    ProgramBoundary(eid: eid, kind: kind, offerStart: vm.canOfferStart,
+                                    hasBaseline: vm.program?.before.isEmpty == false,
+                                    open: { visit = .start(eid) }, reload: { vm.load() })
+                        .id("\(eid)-\(kind.rawValue)")
+                } else {
+                    Button("Обновить программу") { vm.load() }
+                }
             } else if day.isSelfcheckDue {
                 selfcheckDueState(week: day.week ?? 0, isV2: day.schema >= 2)
             } else if vm.isDoneToday {
                 doneTodayState
             } else {
+                if vm.canOfferStart, let eid = vm.eid {
+                    ProgramStartOption { visit = .start(eid) }
+                }
                 activeDay(day)
             }
         }
     }
 
     private var completedState: some View {
-        EmptyStateCard(icon: "flag.checkered",
-                       title: "today.completed",
-                       message: "today.completedBody")
+        PageCard {
+            Label("Программа завершена", systemImage: "flag.checkered")
+                .font(t.font.stepTitle).foregroundStyle(t.action)
+            if let log = vm.program, !log.before.isEmpty {
+                Text("Что изменилось?").font(t.font.displaySerif(28))
+                Text(log.after.isEmpty ? "Вернись к нескольким вопросам из своей карты. Сначала ответь, затем сравни записи." :
+                     "Твои ответы в начале и после программы теперь можно посмотреть рядом.")
+                    .font(t.font.bodyReading)
+                AccentButton(title: "Посмотреть, что изменилось", icon: "arrow.right") {
+                    visit = .changes(log.id)
+                }.accessibilityIdentifier("program.compare")
+            } else {
+                Text("На старте не было ответов для сравнения. Можно запомнить этот момент и вернуться к нему позже.")
+                AccentButton(title: "Открыть карту жизни", icon: "map") { visit = .map }
+            }
+            GhostButton(title: "Выбрать маршрут", icon: "signpost.right") { showRoutes = true }
+                .accessibilityIdentifier("today.chooseRoute")
+        }
     }
 
     /// v1 — самопроверка с зонами; v2 — «пять вопросов недели» без оценок.
@@ -257,31 +296,6 @@ struct TodayView: View {
         }
     }
 
-    /// v2: входной тест перед неделей 1 / финальный после недели 6.
-    private func programTestDueState(kind: ProgramTestKind) -> some View {
-        PageCard {
-            VStack(spacing: t.spacing.m) {
-                Image(systemName: kind == .final ? "flag.checkered" : "list.bullet.clipboard")
-                    .font(.system(size: 38, weight: .light))
-                    .foregroundStyle(t.inkWhisper)
-                    .accessibilityHidden(true)
-                Text(kind == .final ? "today.programTestFinal" : "today.programTestEntry")
-                    .font(t.font.titleS)
-                    .foregroundStyle(t.ink)
-                    .multilineTextAlignment(.center)
-                Text(kind == .final ? "today.programTestFinalBody" : "today.programTestEntryBody")
-                    .font(t.font.body)
-                    .foregroundStyle(t.inkMuted)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                AccentButton(title: "today.programTestStart") { showProgramTest = true }
-                    .padding(.top, t.spacing.xs)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, t.spacing.s)
-        }
-    }
-
     private var doneTodayState: some View {
         EmptyStateCard(icon: "moon.stars",
                        title: "today.dayDone",
@@ -290,14 +304,11 @@ struct TodayView: View {
 
     @ViewBuilder
     private func activeDay(_ day: DayResponse) -> some View {
-        if let title = day.dayTitle, !title.isEmpty {
-            Text(title)
-                .font(t.font.displaySerif(26))
-                .foregroundStyle(t.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .scrollAnchor("title", space: Self.scrollSpace)
-                .staggerIn(index: 0)
-        }
+        dayIntro(day)
+            // отступ внутри якоря: восстановление скролла прижимает якорь к верху ленты
+            .padding(.top, t.spacing.m)
+            .scrollAnchor("title", space: Self.scrollSpace)
+            .staggerIn(index: 0)
 
         if vm.session == .morning {
             morningContent
@@ -306,51 +317,65 @@ struct TodayView: View {
         }
     }
 
-    /// Элемент утренней ленты. Порядок задаёт `morningItems`, а индекс каскадной анимации
-    /// берётся из позиции в этом списке — так индексы не повторяются (раньше аудио и текст
-    /// оба получали 4).
-    private enum MorningItem: Identifiable {
-        case block(DayStep)
-        case intent(DayStep)
-        case focus(DayStep)
-        case task(DayTask)
-        case audio(DayStep)
-        case text(DayStep)
-        case note
+    /// Единое вступление: приветствие → «Неделя N · День M» → название дня (грань справа,
+    /// заканчивается выше абзаца) → фокус дня обычным абзацем. Отдельной карточки фокуса нет.
+    /// На accessibility-размерах грань скрыта, а текст не обрезается.
+    /// iPhone SE / mini (ширина ≤ 375 pt): на 49 pt слова вроде «проявляется» не помещаются.
+    private var isNarrowScreen: Bool { UIScreen.main.bounds.width <= 375 }
 
-        var id: String {
-            switch self {
-            case .block(let s):  return "block-\(s.id)"
-            case .intent(let s): return "intent-\(s.id)"
-            case .focus:         return "focus"
-            case .task:          return "task"
-            case .audio:         return "audio"
-            case .text:          return "text"
-            case .note:          return "note"
+    private func dayIntro(_ day: DayResponse) -> some View {
+        let title = day.dayTitle?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let focus = vm.session == .morning ? vm.focusStep?.focus : nil
+        let showsFacet = !(title ?? "").isEmpty && !dynamicTypeSize.isAccessibilitySize
+
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(TimeOfDay.current().greetingKey)
+                .font(t.font.body)
+                .foregroundStyle(t.inkMuted)
+
+            if let line = weekDayLine(day) {
+                Text(line)
+                    .font(t.font.labelUppercase)
+                    .tracking(0.8)
+                    .textCase(.uppercase)
+                    .foregroundStyle(t.inkMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, t.spacing.l)
+            }
+
+            if let title, !title.isEmpty {
+                Text(title)
+                    .font(isNarrowScreen ? t.font.dayTitleCompact : t.font.dayTitle)
+                    .foregroundStyle(t.ink)
+                    .lineSpacing(-6)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    // справа резервируем место под грань, чтобы она не заходила на текст
+                    .padding(.trailing, showsFacet ? (isNarrowScreen ? 84 : 100) : 0)
+                    .frame(maxWidth: .infinity, minHeight: showsFacet ? 124 : 0, alignment: .topLeading)
+                    .background(alignment: .topTrailing) {
+                        if showsFacet {
+                            // выходит к краю экрана за поля контента
+                            FacetArt().offset(x: t.spacing.section)
+                        }
+                    }
+                    .padding(.top, t.spacing.m)
+                    .accessibilityAddTraits(.isHeader)
+            }
+
+            if let focus, !focus.isEmpty {
+                ContentText(raw: focus, accent: t.action, color: t.inkMuted,
+                            font: t.font.lead, lineSpacing: leadLineSpacing)
+                    .padding(.top, t.spacing.m)
             }
         }
     }
 
-    /// Утро: блоки начала недели (v2) → вопросы настройки (v1, неделя 6) → фокус дня
-    /// (главный, крупный блок) → задание → аудио/текст → блоки после практики → заметка.
-    /// Кнопка «Открыть день» закреплена внизу экрана (см. `primaryAction`/`bottomBar`).
+    /// Порядок утренней ленты считает `MorningFeed` (там же описано, что значат точки
+    /// вставки блоков). Индекс каскадной анимации берётся из позиции в этом списке — так
+    /// индексы не повторяются.
     private var morningItems: [MorningItem] {
-        let allBlocks = vm.blockSteps
-        func blocks(at places: Set<String>) -> [MorningItem] {
-            allBlocks.filter { places.contains($0.at ?? "") }.map(MorningItem.block)
-        }
-        var items = blocks(at: ["week_start", "before_task"])
-        items += vm.intentSteps.filter { $0.question != nil }.map(MorningItem.intent)
-        if let focus = vm.focusStep {
-            items.append(.focus(focus))
-            if let task = focus.task, !task.isEmpty { items.append(.task(task)) }
-        }
-        items += blocks(at: ["after_task"])
-        if let audio = vm.audioStep, audio.code != nil || audio.available == false { items.append(.audio(audio)) }
-        if let text = vm.textStep, text.code != nil { items.append(.text(text)) }
-        items += blocks(at: ["after_audio"])
-        items.append(.note)
-        return items
+        MorningFeed.items(steps: vm.steps, isV2: vm.isV2, day: vm.day?.day)
     }
 
     @ViewBuilder
@@ -374,17 +399,6 @@ struct TodayView: View {
                         accent: t.dustyBlue,
                         icon: "sparkle")
 
-        case .focus(let focus):
-            // Фокус дня — единственное, ради чего открыт экран, поэтому он один
-            // крупнее остальных блоков (см. design-критику: раньше всё было одного веса).
-            ContentCard(label: L10n("today.focus").text,
-                        title: nil,
-                        text: focus.focus,
-                        accent: t.terracotta,
-                        icon: "target",
-                        emphasized: true)
-                .scrollAnchor("focus", space: Self.scrollSpace)
-
         case .task(let task):
             taskCard(task)
                 .scrollAnchor("task", space: Self.scrollSpace)
@@ -394,26 +408,26 @@ struct TodayView: View {
                 AudioCard(eid: eid, code: code, title: audio.title)
                     .scrollAnchor("audio", space: Self.scrollSpace)
             } else if audio.available == false {
-                // записи ещё нет: честно говорим об этом, день идёт дальше
-                ContentCard(label: L10n("today.audio").text,
-                            title: audio.title,
-                            text: L10n("today.audio.pending").text,
-                            accent: t.dustyBlue,
-                            icon: "headphones")
+                ContentCard(label: L10n("today.audio").text, title: audio.title,
+                            text: L10n("today.audio.pending").text, accent: t.dustyBlue, icon: "headphones")
                     .scrollAnchor("audio", space: Self.scrollSpace)
             }
 
         case .text(let text):
             if let code = text.code, let eid = vm.eid {
                 TextCard(eid: eid, code: code, title: text.title,
+                         dayTitle: vm.day?.dayTitle,
                          part: text.part, partsTotal: text.partsTotal,
                          continues: text.continues, previousPart: text.previousPart)
                     .scrollAnchor("text", space: Self.scrollSpace)
             }
 
         case .note:
-            noteRow
-                .scrollAnchor("note", space: Self.scrollSpace)
+            VStack(alignment: .leading, spacing: t.spacing.l) {
+                noteRow
+                eveningTeaser
+            }
+            .scrollAnchor("note", space: Self.scrollSpace)
         }
     }
 
@@ -477,16 +491,36 @@ struct TodayView: View {
         }
     }
 
-    /// Дневник и ИИ — два равнозначных действия, оба настоящими кнопками (не ссылкой),
-    /// чтобы было видно, что на них можно нажать.
+    /// Запись наблюдения — вторичное действие (светлая поверхность), «Спросить ИИ» —
+    /// ещё тише (без контура). Главным остаётся закреплённая кнопка дня внизу.
+    /// Оба открывают существующие листы; день они не продвигают.
     private var noteRow: some View {
-        HStack(spacing: t.spacing.m) {
-            GhostButton(title: "today.addNote", icon: "pencil") {
+        VStack(spacing: t.spacing.s) {
+            GhostButton(title: "today.addObservation", icon: "pencil.line", style: .quiet) {
                 showNote = true
             }
-            GhostButton(title: "today.askAI", icon: "sparkles") {
+            GhostButton(title: "today.askAI", icon: "sparkles", style: .plain) {
                 showAskAI = true
             }
+        }
+    }
+
+    /// Универсальное пояснение про вечер: число вопросов зависит от программы (v1 — три,
+    /// v2 — два), поэтому ничего не обещаем.
+    private var eveningTeaser: some View {
+        VStack(alignment: .leading, spacing: t.spacing.m) {
+            Divider().foregroundStyle(t.border)
+            HStack(alignment: .top, spacing: t.spacing.m) {
+                Image(systemName: "moon.stars")
+                    .font(.system(size: 20, weight: .light))
+                    .foregroundStyle(t.inkMuted)
+                    .accessibilityHidden(true)
+                Text("today.eveningTeaser")
+                    .font(t.font.caption)
+                    .foregroundStyle(t.inkMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
         }
     }
 }

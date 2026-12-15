@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MainTabView: View {
-    @State private var selectedTab: MainTab = .today
+    @State private var selectedTab: MainTab = ZerkaloQA.opensGameOnLaunch ? .path : .today
     @Environment(\.theme) private var t
 
     var body: some View {
@@ -32,7 +32,7 @@ struct MainTabView: View {
             .tabItem { Label("tab.me", systemImage: "person.crop.circle") }
             .tag(MainTab.me)
         }
-        .tint(t.terracotta)
+        .tint(t.action)
     }
 }
 

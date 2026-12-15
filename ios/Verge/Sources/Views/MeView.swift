@@ -9,7 +9,7 @@ struct MeView: View {
 
     @State private var showLinkSheet = false
     @State private var confirmChangeRoute = false
-    @State private var showModulePicker = false
+    @State private var showRoutes = false
 
     var body: some View {
         ZStack {
@@ -33,11 +33,8 @@ struct MeView: View {
         .navigationTitle(Text("me.title"))
         .task { await vm.load() }
         .sheet(isPresented: $showLinkSheet) { LinkCodeSheet() }
-        .sheet(isPresented: $showModulePicker) {
-            ModulePickerSheet(modules: vm.modules) { code in
-                showModulePicker = false
-                Task { await vm.enroll(in: code) }
-            }
+        .sheet(isPresented: $showRoutes, onDismiss: { Task { await vm.load() } }) {
+            OnboardingView(choosingRoute: true) { showRoutes = false }
         }
         .alert(Text("me.changeRoute"), isPresented: $confirmChangeRoute) {
             Button("common.cancel", role: .cancel) {}
@@ -46,8 +43,7 @@ struct MeView: View {
                 // предложить выбрать новую программу, а не оставлять пустой экран.
                 Task {
                     guard await vm.abandonActiveRoute() else { return }
-                    await vm.loadModules(language: language.current.rawValue)
-                    showModulePicker = true
+                    showRoutes = true
                 }
             }
         } message: {
@@ -185,7 +181,6 @@ final class MeViewModel: ObservableObject {
     @Published var evening = DateComponents(hour: 20, minute: 0)
 
     @Published private(set) var activeEnrollment: EnrollmentSummary?
-    @Published private(set) var modules: [ModuleSummary] = []
     @Published private(set) var isSaving = false
     @Published var error: APIError?
 
@@ -239,23 +234,6 @@ final class MeViewModel: ObservableObject {
         } catch {
             self.error = .server(status: 0, message: error.localizedDescription)
             return false
-        }
-    }
-
-    func loadModules(language: String) async {
-        modules = (try? await api.modules(lang: language)) ?? []
-    }
-
-    /// Выбор новой программы сразу после сброса текущей (см. showModulePicker в MeView).
-    func enroll(in code: String) async {
-        do {
-            _ = try await api.enroll(moduleCode: code)
-            await load()
-            Haptics.success()
-        } catch let e as APIError {
-            error = e
-        } catch {
-            self.error = .server(status: 0, message: error.localizedDescription)
         }
     }
 }

@@ -7,18 +7,11 @@ final class OnboardingViewModel: ObservableObject {
         case language
         case intro
         case intake
-        case result
         case reminders
     }
 
     @Published var step: Step = .language
-    @Published private(set) var intake: IntakeResponse?
-    @Published private(set) var result: IntakeResult?
     @Published private(set) var modules: [ModuleSummary] = []
-
-    /// Ответы интейка: номер вопроса → 0…4.
-    @Published var answers: [Int: Int] = [:]
-    @Published var questionIndex = 0
 
     @Published var reminderMorning = DateComponents(hour: 10, minute: 0)
     @Published var reminderAfternoon = DateComponents(hour: 14, minute: 0)
@@ -41,38 +34,9 @@ final class OnboardingViewModel: ObservableObject {
 
     deinit { loadTask?.cancel() }
 
-    var questions: [IntakeQuestion] { intake?.questions ?? [] }
-    var scale: [IntakeScaleOption] { intake?.answerScale ?? IntakeScaleOption.fallback }
-
-    var currentQuestion: IntakeQuestion? {
-        questions.indices.contains(questionIndex) ? questions[questionIndex] : nil
-    }
-
-    var isLastQuestion: Bool { questionIndex >= questions.count - 1 }
-
-    /// Ответ на текущий вопрос выбран — можно идти дальше.
-    var canAdvanceQuestion: Bool {
-        guard let q = currentQuestion else { return false }
-        return answers[q.n] != nil
-    }
-
-    /// Рекомендованная программа, если она реализована. Направлений 10, программ пока 2 —
-    /// для остальных бэкенд рекомендации не даст, и это нормально.
-    var recommendedModule: ModuleSummary? {
-        guard let code = result?.recommendedModule?.uppercased() else { return nil }
-        return modules.first { $0.code.uppercased() == code }
-    }
-
-    /// Название ведущего направления, когда под него ещё нет готовой программы —
-    /// для заблокированной карточки «🔒 <тема> — скоро» (паритет с ботом).
-    var pendingLeadingDirectionName: String? {
-        guard recommendedModule == nil else { return nil }
-        return result?.leadingName
-    }
-
     // MARK: - Загрузка
 
-    func loadIntake() {
+    func loadCatalog() {
         loadTask?.cancel()
         loadTask = Task { [weak self] in
             guard let self else { return }
@@ -85,51 +49,9 @@ final class OnboardingViewModel: ObservableObject {
         error = nil
         defer { isLoading = false }
         do {
-            async let intakeCall = api.intake(lang: language.current.rawValue)
-            async let modulesCall = api.modules(lang: language.current.rawValue)
-            intake = try await intakeCall
-            modules = try await modulesCall
+            modules = try await api.modules(lang: language.current.rawValue)
         } catch is CancellationError {
             return
-        } catch let e as APIError {
-            error = e
-        } catch {
-            self.error = .server(status: 0, message: error.localizedDescription)
-        }
-    }
-
-    // MARK: - Ответы
-
-    func answer(_ value: Int, for question: IntakeQuestion) {
-        // клиентская валидация: значение вне 0..4 даёт на бэкенде HTTP 500
-        answers[question.n] = min(max(value, 0), 4)
-    }
-
-    func nextQuestion() {
-        guard !isLastQuestion else { return }
-        questionIndex += 1
-    }
-
-    func previousQuestion() {
-        guard questionIndex > 0 else { return }
-        questionIndex -= 1
-    }
-
-    // MARK: - Отправка
-
-    func submitIntake() async {
-        isLoading = true
-        error = nil
-        defer { isLoading = false }
-        do {
-            // Пропущенные вопросы бэкенд молча считает нулями. Досылаем явные нули,
-            // чтобы «не ответил» и «ответил 0» не смешивались молча на сервере.
-            var payload = answers
-            for q in questions where payload[q.n] == nil {
-                payload[q.n] = 0
-            }
-            result = try await api.submitIntake(answers: payload)
-            step = .result
         } catch let e as APIError {
             error = e
         } catch {

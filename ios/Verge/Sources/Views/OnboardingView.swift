@@ -1,17 +1,20 @@
 import SwiftUI
 
-/// Онбординг: язык → вступление → 30 вопросов → результат → напоминания.
-///
-/// Механика шагов — из Rhythmos: плоский `step`, `ProgressDashes` сверху, липкая
-/// нижняя панель «‹ Назад / Дальше →», и escape-hatch «Выбрать маршрут самому».
-/// Право выбора программы остаётся за пользователем — автоперехода нет (§12).
+/// Карта, подбор за три шага или самостоятельный выбор из каталога.
 struct OnboardingView: View {
+    var entry: EntryChoice = .signIn
+    var choosingRoute = false
+    @Environment(\.dismiss) private var dismiss
     let onFinish: () -> Void
 
     @StateObject private var vm = OnboardingViewModel()
     @EnvironmentObject private var language: LanguageStore
     @Environment(\.theme) private var t
 
+    @State private var opened = false
+    @State private var selectedProgram: ModuleSummary?
+    @State private var mirror = false
+    @State private var showsLifeMap = false
     @State private var showModulePicker = false
 
     var body: some View {
@@ -19,29 +22,78 @@ struct OnboardingView: View {
             t.paper.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                header
+                if choosingRoute {
+                    HStack {
+                        Text("Выбрать маршрут").font(t.font.stepTitle)
+                        Spacer()
+                        Button("Закрыть") { dismiss() }.frame(minHeight: 44)
+                            .accessibilityIdentifier("route.dismiss")
+                    }.padding(.horizontal, t.spacing.xl).padding(.top, 12)
+                } else if vm.step != .intake { header }
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: t.spacing.xl) {
                         if let error = vm.error {
-                            ErrorBanner(error: error) { vm.loadIntake() }
+                            ErrorBanner(error: error) { vm.loadCatalog() }
                         }
 
-                        switch vm.step {
-                        case .language:  languageStep
-                        case .intro:     introStep
-                        case .intake:    intakeStep
-                        case .result:    resultStep
-                        case .reminders: remindersStep
+                        if choosingRoute && vm.step != .intake {
+                            routeOptions
+                        } else {
+                            switch vm.step {
+                            case .language:  languageStep
+                            case .intro:     introStep
+                            case .intake:
+                                QuickMatchView(modules: vm.modules, back: { vm.step = .intro },
+                                               catalog: { showModulePicker = true },
+                                               select: { selectedProgram = $0 })
+                            case .reminders: remindersStep
+                            }
                         }
                     }
                     .padding(t.spacing.xl)
                 }
 
-                bottomBar
+                if !choosingRoute && vm.step != .intake { bottomBar }
             }
         }
-        .task { vm.loadIntake() }
+        .task {
+            guard !opened else { return }
+            opened = true
+            vm.loadCatalog()
+            // Russian is currently the only enabled language. A direct choice skips
+            // the redundant language step and never sends answers or enrolls anyone.
+            if choosingRoute { vm.step = .intro }
+            else if entry != .signIn {
+                vm.step = entry == .questions ? .intake : .intro
+                if entry == .map { showsLifeMap = true }
+            }
+        }
+        .onChange(of: vm.modules.map(\.code)) { _, _ in
+            if case .program(let code) = entry, vm.step == .intro,
+               let module = vm.modules.first(where: { $0.code == code }) {
+                selectedProgram = module
+            }
+        }
+        .onChange(of: vm.step) { _, step in
+            if choosingRoute && step == .reminders { onFinish() }
+        }
+        .sheet(item: $selectedProgram) { program in
+            NavigationStack {
+                ModuleDetailView(module: program) {
+                    selectedProgram = nil
+                    Task { _ = await vm.enroll(in: program.code) }
+                }
+                .toolbar { Button("Закрыть") { selectedProgram = nil } }
+            }
+        }
+        .fullScreenCover(isPresented: $mirror) { MirrorPlayView() }
+        .sheet(isPresented: $showsLifeMap) {
+            LifeMapView(onFinish: choosingRoute ? nil : onFinish) {
+                showsLifeMap = false
+                vm.step = .reminders
+            }
+        }
         .sheet(isPresented: $showModulePicker) {
             ModulePickerSheet(modules: vm.modules) { code in
                 Task {
@@ -69,14 +121,6 @@ struct OnboardingView: View {
                            current: vm.step.rawValue + 1)
                 .padding(.horizontal, t.spacing.xl)
 
-            if vm.step == .intake, !vm.questions.isEmpty {
-                Text("onboarding.intake.heading")
-                    .font(t.font.bodyEmphasized)
-                    .foregroundStyle(t.ink)
-                Text(L10n("onboarding.intake.progress").format(vm.questionIndex + 1, vm.questions.count))
-                    .font(t.font.caption)
-                    .foregroundStyle(t.inkDim)
-            }
         }
         .padding(.top, t.spacing.safeTop)
         .padding(.bottom, t.spacing.m)
@@ -103,7 +147,7 @@ struct OnboardingView: View {
                         isDisabled: !lang.isAvailable
                     ) {
                         language.set(lang)
-                        vm.loadIntake()          // тексты приходят на выбранном языке
+                        vm.loadCatalog()          // тексты приходят на выбранном языке
                     }
                 }
             }
@@ -112,130 +156,58 @@ struct OnboardingView: View {
 
     // MARK: - Шаг 1: вступление
 
+    private var routeOptions: some View {
+        VStack(alignment: .leading, spacing: t.spacing.l) {
+            Text("Как тебе удобнее?").font(t.font.displaySerif(29))
+            LifeMapEntry(onboarding: true) { showsLifeMap = true }
+                .id(showsLifeMap)
+            Button { vm.step = .intake } label: {
+                HStack(spacing: t.spacing.m) {
+                    Image(systemName: "text.bubble").font(.title3)
+                        .foregroundStyle(t.dustyBlue).frame(width: 42, height: 42)
+                        .background(t.dustyBlue.opacity(0.12), in: Circle())
+                    VStack(alignment: .leading, spacing: t.spacing.xs) {
+                        Text("Пройти короткий опрос").font(t.font.stepTitle)
+                        Text("3 вопроса · рекомендация программы").font(t.font.caption).foregroundStyle(t.inkMuted)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.footnote).foregroundStyle(t.inkMuted)
+                }
+                .foregroundStyle(t.ink).multilineTextAlignment(.leading)
+                .padding(t.spacing.l)
+                .background(t.surface, in: .rect(cornerRadius: t.corners.practice))
+                .overlay(RoundedRectangle(cornerRadius: t.corners.practice).strokeBorder(t.border))
+            }.buttonStyle(.plain).accessibilityIdentifier("route.quick")
+            Divider()
+            Button { showModulePicker = true } label: {
+                Label("Все программы", systemImage: "books.vertical")
+                    .font(t.font.bodyEmphasized).frame(minHeight: 44)
+            }.disabled(vm.modules.isEmpty).accessibilityIdentifier("route.catalog")
+            if vm.isLoading { ProgressView() }
+        }
+    }
+
     private var introStep: some View {
         VStack(alignment: .leading, spacing: t.spacing.l) {
-            Text("onboarding.intro.title")
-                .font(t.font.displaySerif(24))
-                .foregroundStyle(t.ink)
-
-            if vm.isLoading && vm.intake == nil {
-                ProgressView().tint(t.terracotta)
-                    .frame(maxWidth: .infinity)
-            } else {
-                // client_intro обязателен к показу: снимает тревогу и юридически важен
-                // («результат не является диагнозом»). Фолбэк — на случай офлайна.
-                PageCard {
-                    Text(vm.intake?.clientIntro ?? L10n("onboarding.intro.fallback").text)
-                        .font(t.font.body)
-                        .foregroundStyle(t.inkMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            Text("С чего начнём?").font(t.font.displaySerif(30))
+            PageCard {
+                Label("Подобрать программу", systemImage: "signpost.right")
+                    .font(t.font.stepTitle).foregroundStyle(t.action)
+                Text("Три вопроса о том, что происходит сейчас и что хочется изменить.")
+                Text("Подбор поможет выбрать тему. Он не заменяет консультацию специалиста.")
+                    .font(t.font.caption).foregroundStyle(t.inkMuted)
             }
-
-            Button {
-                showModulePicker = true
-            } label: {
-                Text("onboarding.skip")
-                    .font(t.font.caption)
-                    .foregroundStyle(t.inkMuted)
-                    .underline()
-            }
+            LifeMapEntry(onboarding: true) { showsLifeMap = true }
+            GhostButton(title: "Все программы", icon: "books.vertical") { showModulePicker = true }
+            MirrorEntry { mirror = true }
+            Button("В приложение без программы", action: onFinish).frame(minHeight: 44)
         }
     }
-
-    // MARK: - Шаг 2: 30 вопросов
-
-    @ViewBuilder
-    private var intakeStep: some View {
-        if let question = vm.currentQuestion {
-            VStack(alignment: .leading, spacing: t.spacing.l) {
-                HStack(spacing: t.spacing.m) {
-                    if let direction = question.directionEnum {
-                        ChoiceGlyph(systemName: direction.symbol, isSelected: false)
-                    }
-                    Text(question.text)
-                        .font(t.font.titleS)
-                        .foregroundStyle(t.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                // 5 вариантов шкалы — списком, не сегментами: подписи длинные
-                VStack(spacing: t.spacing.s) {
-                    ForEach(vm.scale) { option in
-                        ChoiceCard(text: option.text,
-                                   isSelected: vm.answers[question.n] == option.value) {
-                            vm.answer(option.value, for: question)
-                            // мягкий автопереход: ответ выбран — двигаемся дальше сами
-                            if !vm.isLastQuestion {
-                                Task {
-                                    try? await Task.sleep(for: .milliseconds(220))
-                                    vm.nextQuestion()
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            .id(question.n)                     // перерисовка при смене вопроса
-            .transition(.opacity)
-        } else if vm.isLoading {
-            ProgressView().tint(t.terracotta).frame(maxWidth: .infinity)
-        } else {
-            EmptyStateCard(icon: "questionmark.circle",
-                           title: "error.offline",
-                           actionTitle: "common.retry") { vm.loadIntake() }
-        }
-    }
-
-    // MARK: - Шаг 3: результат
-
-    private var resultStep: some View {
-        VStack(alignment: .leading, spacing: t.spacing.l) {
-            Text("onboarding.result.title")
-                .font(t.font.displaySerif(24))
-                .foregroundStyle(t.ink)
-
-            if let text = vm.result?.text, !text.isEmpty {
-                PageCard {
-                    Text(text)
-                        .font(t.font.body)
-                        .foregroundStyle(t.inkMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-
-            if let module = vm.recommendedModule {
-                ContentCard(label: L10n("modules.start").text,
-                            title: module.name,
-                            text: module.passport?.intro,
-                            accent: t.terracotta,
-                            icon: "compass.drawing")
-
-                AccentButton(title: "onboarding.result.start", isLoading: vm.isLoading) {
-                    Task { _ = await vm.enroll(in: module.code) }
-                }
-            } else if let name = vm.pendingLeadingDirectionName {
-                // Тема определена, но своей программы под неё пока нет — как у бота: видно
-                // название темы, кнопка неактивна, ниже всегда доступен выбор из готовых.
-                AccentButton(title: LocalizedStringKey(L10n("onboarding.result.comingSoon").format(name)),
-                             isDisabled: true) {}
-            }
-
-            // Право выбора нормативно: автоперехода быть не должно
-            Text("onboarding.result.choice")
-                .font(t.font.caption)
-                .foregroundStyle(t.inkDim)
-
-            GhostButton(title: "onboarding.result.other", icon: "list.bullet") {
-                showModulePicker = true
-            }
-        }
-    }
-
-    // MARK: - Шаг 4: напоминания
 
     private var remindersStep: some View {
         VStack(alignment: .leading, spacing: t.spacing.l) {
+            Button("Пропустить напоминания", action: onFinish).frame(minHeight: 44)
+                .accessibilityIdentifier("program.noReminders")
             Text("onboarding.reminders.title")
                 .font(t.font.displaySerif(24))
                 .foregroundStyle(t.ink)
@@ -262,8 +234,7 @@ struct OnboardingView: View {
                     .frame(maxWidth: 140)
             }
             AccentButton(title: primaryTitle,
-                         isLoading: vm.isLoading,
-                         isDisabled: !canAdvance) { advance() }
+                         isLoading: vm.isLoading && vm.step != .language) { advance() }
         }
         .padding(.horizontal, t.spacing.xl)
         .padding(.vertical, t.spacing.l)
@@ -282,55 +253,23 @@ struct OnboardingView: View {
         }
     }
 
-    private var canAdvance: Bool {
-        switch vm.step {
-        case .intake: return vm.canAdvanceQuestion
-        case .result: return vm.recommendedModule != nil || !vm.modules.isEmpty
-        default:      return true
-        }
-    }
-
     private var primaryTitle: LocalizedStringKey {
         switch vm.step {
-        case .intake:    return vm.isLastQuestion ? "selfcheck.submit" : "common.next"
-        case .reminders: return "common.done"
-        default:         return "common.next"
+        case .intro: "Подобрать программу"
+        case .reminders: "Сохранить"
+        default: "common.next"
         }
     }
 
     private func goBack() {
-        switch vm.step {
-        case .intake where vm.questionIndex > 0:
-            vm.previousQuestion()
-        case .intake:
-            vm.step = .intro
-        case .intro:
-            vm.step = .language
-        case .result:
-            vm.step = .intake
-        default:
-            break
-        }
+        vm.step = .language
     }
 
     private func advance() {
         switch vm.step {
-        case .language:
-            vm.step = .intro
-        case .intro:
-            vm.step = .intake
-        case .intake:
-            if vm.isLastQuestion {
-                Task { await vm.submitIntake() }
-            } else {
-                vm.nextQuestion()
-            }
-        case .result:
-            if let module = vm.recommendedModule {
-                Task { _ = await vm.enroll(in: module.code) }
-            } else {
-                showModulePicker = true
-            }
+        case .language: vm.step = .intro
+        case .intro: vm.step = .intake
+        case .intake: break
         case .reminders:
             Task {
                 await vm.saveReminders()
@@ -372,6 +311,7 @@ struct TimeRow: View {
 
 struct ModulePickerSheet: View {
     let modules: [ModuleSummary]
+    var browsing = false
     let onSelect: (String) -> Void
 
     @Environment(\.theme) private var t
@@ -385,23 +325,19 @@ struct ModulePickerSheet: View {
                     VStack(spacing: t.spacing.m) {
                         ForEach(Array(modules.enumerated()), id: \.element.id) { index, module in
                             NavigationLink {
-                                ModuleDetailView(module: module) { onSelect(module.code) }
+                                ModuleDetailView(module: module, browsing: browsing) { onSelect(module.code) }
                             } label: {
-                                ContentCard(label: module.code,
-                                            title: module.name,
-                                            text: module.passport?.intro,
-                                            accent: t.terracotta,
-                                            icon: Direction(rawValue: module.code)?.symbol
-                                                ?? "compass.drawing")
+                                ProgramCatalogRow(module: module)
                             }
                             .buttonStyle(.plain)
+                            .accessibilityIdentifier("program." + module.code)
                             .staggerIn(index: index)
                         }
                     }
                     .padding(t.spacing.xl)
                 }
             }
-            .navigationTitle(Text("modules.title"))
+            .navigationTitle("Все программы")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -412,9 +348,57 @@ struct ModulePickerSheet: View {
     }
 }
 
+struct ProgramCatalogRow: View {
+    let module: ModuleSummary
+    @Environment(\.theme) private var t
+
+    // Codes only decorate the server response. Future catalogue entries stay visible.
+    private var label: (icon: String, color: Color, summary: String) {
+        let blue = Color(light: 0x386985, dark: 0xA0BDD7)
+        let green = Color(light: 0x2B6458, dark: 0x96C9B3)
+        switch module.code {
+        case "ANX": return ("wind", blue, "Когда трудно отвлечься от тревожных мыслей.")
+        case "BURN": return ("battery.25", t.action, "Когда силы заканчиваются быстрее, чем дела.")
+        case "BOUND": return ("lock.shield", t.action, "Когда соглашаешься, хотя хочется сказать «нет».")
+        case "REAL": return ("compass.drawing", green, "Когда привычные дела перестали радовать.")
+        case "PARA": return ("bubble.left.and.bubble.right", blue, "Когда в паре повторяется один и тот же спор.")
+        case "RIGHT": return ("theatermasks", green, "Когда прежняя роль стала тесной и хочется понять, кто ты теперь.")
+        case "SELF": return ("person.crop.circle", blue, "Когда одна ошибка заставляет сомневаться в себе.")
+        case "PROCR": return ("timer", t.action, "Когда важное дело раз за разом остаётся на завтра.")
+        case "VOPREKI": return ("arrow.triangle.2.circlepath", green, "Когда решаешь поступить иначе, а реагируешь по привычке.")
+        case "LIFE": return ("signpost.right", blue, "Когда трудно отличить свои желания от ожиданий других.")
+        default: return ("book", t.inkMuted, module.subtitle ?? module.passport?.intro ?? "")
+        }
+    }
+
+    var body: some View {
+        let (icon, color, summary) = label
+        return HStack(spacing: 14) {
+            Image(systemName: icon)
+                .font(.title3).foregroundStyle(color).frame(width: 42, height: 42)
+                .background(color.opacity(0.12), in: Circle()).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(module.name).font(t.font.titleS).foregroundStyle(t.ink)
+                if !summary.isEmpty {
+                    Text(summary).font(t.font.body).foregroundStyle(t.inkMuted).lineLimit(4)
+                }
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(color)
+        }
+        .multilineTextAlignment(.leading)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 20)
+        .background(t.surface, in: .rect(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(t.border))
+        .contentShape(Rectangle())
+    }
+}
+
 /// Паспорт программы (§4): для кого, что будет, зачем, результат, границы метода.
 struct ModuleDetailView: View {
     let module: ModuleSummary
+    var browsing = false
     let onStart: () -> Void
 
     @Environment(\.theme) private var t
@@ -451,7 +435,7 @@ struct ModuleDetailView: View {
                         }
                     }
 
-                    AccentButton(title: "modules.start", action: onStart)
+                    AccentButton(title: browsing ? "Войти и продолжить" : "modules.start", action: onStart)
                 }
                 .padding(t.spacing.xl)
             }

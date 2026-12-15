@@ -9,6 +9,9 @@ struct PathView: View {
     let goToToday: () -> Void
 
     @StateObject private var vm = PathViewModel()
+    @State private var showsLifeMap = false
+    @State private var showRoutes = false
+    @State private var showsZerkalo = ZerkaloQA.opensGameOnLaunch
     @EnvironmentObject private var language: LanguageStore
     @Environment(\.theme) private var t
 
@@ -21,6 +24,9 @@ struct PathView: View {
                     if let error = vm.error {
                         ErrorBanner(error: error) { Task { await vm.load() } }
                     }
+
+                    LifeMapEntry(onboarding: false) { showsLifeMap = true }.id(showsLifeMap || showRoutes)
+                    MirrorEntry { showsZerkalo = true }
 
                     if vm.isLoading && vm.status == nil {
                         ProgressView().tint(t.terracotta)
@@ -35,14 +41,36 @@ struct PathView: View {
                                        title: "path.empty",
                                        message: "path.emptyBody",
                                        actionTitle: "today.chooseRoute",
-                                       action: goToToday)
+                                       action: { showRoutes = true })
                     }
+
                 }
                 .padding(t.spacing.xl)
             }
             .refreshable { await vm.load() }
         }
         .navigationTitle(Text("path.title"))
+        .sheet(isPresented: $showRoutes) {
+            OnboardingView(choosingRoute: true) {
+                showRoutes = false
+                goToToday()
+            }
+        }
+        .sheet(isPresented: $showsLifeMap) {
+            LifeMapView {
+                showsLifeMap = false
+                goToToday()
+            }
+        }
+        .fullScreenCover(isPresented: $showsZerkalo) {
+            #if DEBUG
+            if UserDefaults.standard.bool(forKey: "verge_qa_zerkalo_classic") {
+                ZerkaloView()
+            } else { MirrorPlayView() }
+            #else
+            MirrorPlayView()
+            #endif
+        }
         .task { await vm.load() }
     }
 

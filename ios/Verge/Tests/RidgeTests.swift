@@ -294,39 +294,29 @@ struct TodayViewModelTests {
 @MainActor
 struct OnboardingViewModelTests {
 
-    @Test("Значение вне 0…4 обрезается: на бэкенде это HTTP 500")
-    func clampsAnswerRange() async throws {
-        let mock = MockAPI()
-        let vm = OnboardingViewModel(api: mock)
-        vm.loadIntake()
-        try await Task.sleep(for: .milliseconds(50))
-
-        guard let question = vm.questions.first else {
-            Issue.record("вопросы не загрузились")
-            return
+    @Test("Быстрый подбор охватывает все десять тем")
+    func programs() throws {
+        let all = Set(try LifeMapGuide.load().goals.map(\.code))
+        #expect(Set(QuickMatch.groups.flatMap(\.codes)) == all)
+        #expect(Set(QuickMatch.situations.keys) == all)
+        for (index, group) in QuickMatch.groups.enumerated() {
+            for code in group.codes {
+                let choices = QuickMatch.options(group: index, preferred: code)
+                #expect(choices.first == code && Set(choices) == Set(group.codes))
+            }
         }
-        vm.answer(99, for: question)
-        #expect(vm.answers[question.n] == 4)
-        vm.answer(-5, for: question)
-        #expect(vm.answers[question.n] == 0)
     }
 
-    @Test("Пропущенные вопросы досылаются явными нулями")
-    func fillsSkippedAnswers() async throws {
+    @Test("Выбор программы не отправляет нули в старую анкету")
+    func noFakeAnswers() async throws {
         let mock = MockAPI()
         let vm = OnboardingViewModel(api: mock)
-        vm.loadIntake()
-        try await Task.sleep(for: .milliseconds(50))
-
-        // отвечаем только на первый из двух
-        if let first = vm.questions.first {
-            vm.answer(3, for: first)
-        }
-        await vm.submitIntake()
-
-        #expect(mock.submitIntakeCallCount == 1)
-        #expect(mock.lastIntakeAnswers.count == vm.questions.count,
-                "бэкенд молча считает пропуски нулями — отправляем их явно")
+        vm.loadCatalog()
+        for _ in 0..<100 where vm.modules.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        let module = try #require(vm.modules.first)
+        let enrolled = await vm.enroll(in: module.code)
+        #expect(enrolled && vm.step == .reminders)
+        #expect(mock.submitIntakeCallCount == 0)
     }
 }
 

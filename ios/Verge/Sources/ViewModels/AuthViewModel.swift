@@ -47,6 +47,7 @@ final class AuthViewModel: ObservableObject {
         }
         do {
             let me = try await api.me()
+            (api as? RidgeAPI)?.userId = me.userId
             providers = me.providers
             isOffline = false
             state = await resolveOnboardingState()
@@ -80,6 +81,13 @@ final class AuthViewModel: ObservableObject {
             return .ready
         }
         return .needsOnboarding
+    }
+
+    func returnToWelcome() {
+        guard state == .unauthenticated, !isBusy else { return }
+        errorMessage = nil
+        seenWelcome = false
+        state = .needsWelcome
     }
 
     func completeWelcome() {
@@ -163,7 +171,8 @@ final class AuthViewModel: ObservableObject {
         errorMessage = nil
         defer { isBusy = false }
         do {
-            _ = try await api.redeemLinkCode(code)
+            let linked = try await api.redeemLinkCode(code)
+            (api as? RidgeAPI)?.userId = linked.userId
             let me = try? await api.me()
             providers = me?.providers ?? []
             return true

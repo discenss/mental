@@ -1556,6 +1556,17 @@
         }
       }
     },
+    "today.addObservation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записать наблюдение"
+          }
+        }
+      }
+    },
     "today.askAI" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1692,6 +1703,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Фокус и задание — выше. Занимайтесь днём в своём темпе, а вечером возвращайтесь закрыть день."
+          }
+        }
+      }
+    },
+    "today.eveningTeaser" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вечером можно вернуться к этому дню"
           }
         }
       }
@@ -1839,6 +1861,61 @@
         }
       }
     },
+    "today.openDayHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перейти к дневной и вечерней части"
+          }
+        }
+      }
+    },
+    "today.practiceCollapse" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свернуть практику"
+          }
+        }
+      }
+    },
+    "today.practiceHeading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Практика дня"
+          }
+        }
+      }
+    },
+    "today.practiceRead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Читать практику"
+          }
+        }
+      }
+    },
+    "today.practiceReading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтение"
+          }
+        }
+      }
+    },
     "today.programTestEntry" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1977,6 +2054,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Задание дня"
+          }
+        }
+      }
+    },
+    "today.taskHeading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задание на сегодня"
           }
         }
       }
@@ -2150,28 +2238,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Мы не ставим диагнозов и не заменяем работу с психологом — а помогаем мягко и постепенно разобраться с собой."
-          }
-        }
-      }
-    },
-    "welcome.start" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Начать"
-          }
-        }
-      }
-    },
-    "welcome.subtitle" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Шаг за шагом, в вашем темпе. Один день за раз."
+            "value" : "Verge не ставит диагнозов и не заменяет консультацию психолога."
           }
         }
       }
@@ -2181,7 +2248,656 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Спокойные шесть недель работы с собой"
+            "value" : "С чего начнём?"
+          }
+        }
+      }
+    },
+    "mirror.ai" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подобрать вопрос с ИИ"
+          }
+        }
+      }
+    },
+    "mirror.aiSources" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вопрос с ИИ · выбрано заметок %lld"
+          }
+        }
+      }
+    },
+    "mirror.focus" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фокус дня"
+          }
+        }
+      }
+    },
+    "mirror.sources" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрано заметок · %lld"
+          }
+        }
+      }
+    },
+    "mirror.answer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надиктовать ответ"
+          }
+        }
+      }
+    },
+    "mirror.complete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шесть шагов пройдены"
+          }
+        }
+      }
+    },
+    "mirror.discard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрыть без сохранения"
+          }
+        }
+      }
+    },
+    "mirror.discardTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрыть без сохранения текста?"
+          }
+        }
+      }
+    },
+    "mirror.done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готово"
+          }
+        }
+      }
+    },
+    "mirror.emptyHistory" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здесь появятся ваши вопросы и ответы."
+          }
+        }
+      }
+    },
+    "mirror.entry" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зеркало · вопрос дня"
+          }
+        }
+      }
+    },
+    "mirror.history" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "История «Зеркала»"
+          }
+        }
+      }
+    },
+    "mirror.intro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разберите одну ситуацию за шесть шагов. Сегодня вы получите один вопрос. Ответьте на него в удобное время."
+          }
+        }
+      }
+    },
+    "mirror.keep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжить"
+          }
+        }
+      }
+    },
+    "mirror.limit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сократите текст до %lld символов."
+          }
+        }
+      }
+    },
+    "mirror.micUnavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Микрофон недоступен. Введите текст вручную."
+          }
+        }
+      }
+    },
+    "mirror.noSpeech" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось разобрать слова. Повторите диктовку или введите текст вручную."
+          }
+        }
+      }
+    },
+    "mirror.newTomorrow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завтра можно начать с нового вопроса. Сейчас можно перечитать весь разговор."
+          }
+        }
+      }
+    },
+    "mirror.noteHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите до трёх заметок из десяти последних. Для этого шага используются показанные отрывки."
+          }
+        }
+      }
+    },
+    "mirror.notes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить заметки · выбрано %lld"
+          }
+        }
+      }
+    },
+    "mirror.open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получить вопрос дня"
+          }
+        }
+      }
+    },
+    "mirror.pending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ждёт вашего ответа"
+          }
+        }
+      }
+    },
+    "mirror.previous" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш прошлый ответ"
+          }
+        }
+      }
+    },
+    "mirror.program" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · неделя %2$lld · день %3$lld"
+          }
+        }
+      }
+    },
+    "mirror.refresh" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновить"
+          }
+        }
+      }
+    },
+    "mirror.save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранить ответ"
+          }
+        }
+      }
+    },
+    "mirror.saved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ответ сохранён"
+          }
+        }
+      }
+    },
+    "mirror.stale" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот шаг уже изменился. Скопируйте свой текст и заново откройте «Зеркало»."
+          }
+        }
+      }
+    },
+    "mirror.step" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шаг %lld из 6"
+          }
+        }
+      }
+    },
+    "mirror.storage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VERGE сохранит подтверждённый текст в истории «Зеркала». Аудиозапись в VERGE не сохраняется."
+          }
+        }
+      }
+    },
+    "mirror.tomorrow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Следующий шаг откроется завтра. После перерыва вы продолжите с этого места."
+          }
+        }
+      }
+    },
+    "mirror.topic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надиктовать свой вопрос"
+          }
+        }
+      }
+    },
+    "mirror.transcript" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверьте расшифровку и исправьте текст"
+          }
+        }
+      }
+    },
+    "mirror.transfer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "При включении VERGE передаст сервису %@ ваш вопрос, предыдущие шаги этой партии, тему дня и выбранные заметки."
+          }
+        }
+      }
+    },
+    "mirror.yourQuestion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш вопрос"
+          }
+        }
+      }
+    },
+    "zerkalo.ask" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С каким вопросом вы пришли?"
+          }
+        }
+      }
+    },
+    "zerkalo.early" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перейти к действию"
+          }
+        }
+      }
+    },
+    "zerkalo.entry" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свободная практика «Зеркало»"
+          }
+        }
+      }
+    },
+    "zerkalo.face" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Грань %lld"
+          }
+        }
+      }
+    },
+    "zerkalo.finish" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершить игру"
+          }
+        }
+      }
+    },
+    "zerkalo.finishHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можно вернуться с тем же вопросом или с новым."
+          }
+        }
+      }
+    },
+    "zerkalo.intro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сформулируйте его про себя. Кубик предложит вопрос в каждом из шести направлений."
+          }
+        }
+      }
+    },
+    "zerkalo.loadError" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось открыть карточки."
+          }
+        }
+      }
+    },
+    "zerkalo.myAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Моё действие"
+          }
+        }
+      }
+    },
+    "zerkalo.next" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Следующее направление"
+          }
+        }
+      }
+    },
+    "zerkalo.practice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свободная практика"
+          }
+        }
+      }
+    },
+    "zerkalo.privacy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этой партии ответы остаются у вас."
+          }
+        }
+      }
+    },
+    "zerkalo.progress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Направление %1$lld из %2$lld"
+          }
+        }
+      }
+    },
+    "zerkalo.ready" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бросьте кубик, чтобы открыть вопрос."
+          }
+        }
+      }
+    },
+    "zerkalo.replay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сыграть ещё раз"
+          }
+        }
+      }
+    },
+    "zerkalo.reroll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перебросить · осталось %lld"
+          }
+        }
+      }
+    },
+    "zerkalo.return" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернуться в «Путь»"
+          }
+        }
+      }
+    },
+    "zerkalo.roll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бросить кубик"
+          }
+        }
+      }
+    },
+    "zerkalo.rules" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как играть?"
+          }
+        }
+      }
+    },
+    "zerkalo.rulesBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задайте себе вопрос и бросьте кубик. Прочитайте карточку и ответьте мысленно. В каждом из шести направлений можно дважды перебросить кубик. Каждый раз выпадет новый вопрос.\n\nПерейти к своему действию можно с любой открытой карты. Можно сделать шаг сейчас, вернуться к нему позже или оставить всё как есть.\n\nЕсли закрыть игру, партия закончится. При следующем открытии можно начать заново."
+          }
+        }
+      }
+    },
+    "zerkalo.silent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ответьте себе мысленно"
+          }
+        }
+      }
+    },
+    "zerkalo.thanks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спасибо за игру"
+          }
+        }
+      }
+    },
+    "zerkalo.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зеркало"
+          }
+        }
+      }
+    },
+    "zerkalo.toAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "К моему действию"
           }
         }
       }
