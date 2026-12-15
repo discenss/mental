@@ -61,6 +61,7 @@ protocol RidgeAPIProtocol: Sendable {
     func signInWithApple(identityToken: String, language: String, timezone: String?) async throws -> AuthResponse
     func signInWithGoogle(idToken: String, language: String, timezone: String?) async throws -> AuthResponse
     func me() async throws -> MeResponse
+    func reminderSchedule() async throws -> ReminderSchedule
     func redeemLinkCode(_ code: String) async throws -> LinkResult
 
     // каталог и интейк
@@ -204,6 +205,10 @@ actor RidgeAPI: RidgeAPIProtocol {
 
     func me() async throws -> MeResponse {
         try await get("/api/v1/auth/me")
+    }
+
+    func reminderSchedule() async throws -> ReminderSchedule {
+        try await post("/api/v1/users/settings", json: [:])
     }
 
     func redeemLinkCode(_ code: String) async throws -> LinkResult {

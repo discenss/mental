@@ -387,6 +387,63 @@ struct OnboardingViewModelTests {
     }
 }
 
+@Suite("Профиль · напоминания")
+@MainActor struct ProfileTests {
+    @Test("Профиль загружает сохранённое расписание, меняет только выбранный слот и не пишет без изменений")
+    func updateOneTime() async throws {
+        let api = MockAPI()
+        let data = #"{"timezone":"Asia/Kathmandu","morning":{"hour":7,"minute":5},"afternoon":{"hour":13,"minute":17},"evening":{"hour":22,"minute":55}}"#
+        api.schedule = try JSONDecoder().decode(ReminderSchedule.self, from: Data(data.utf8))
+        let original = api.schedule
+        let vm = MeViewModel(api: api)
+        await vm.load()
+        #expect(vm.schedule == original)
+        #expect(vm.schedule?.morning.label == "07:05")
+        #expect(vm.schedule?.offsetLabel == "UTC+5:45")
+        try await vm.save(original.morning, for: .morning)
+        #expect(api.updateSettingsCallCount == 0)
+        let revised = ReminderSchedule.Time(hour: 8, minute: 30)
+        try await vm.save(revised, for: .morning)
+        #expect(api.updateSettingsCallCount == 1)
+        #expect(api.schedule.morning == revised)
+        #expect(api.schedule.afternoon == original.afternoon)
+        #expect(api.schedule.evening == original.evening)
+        let reopened = MeViewModel(api: api)
+        await reopened.load()
+        #expect(reopened.schedule == vm.schedule)
+    }
+
+    @Test("Ошибка не подменяет расписание, после восстановления сети доступен повтор")
+    func settingsErrors() async throws {
+        let api = MockAPI()
+        let vm = MeViewModel(api: api)
+        api.errorToThrow = .offline
+        await vm.load()
+        #expect(vm.schedule == nil && vm.scheduleError != nil)
+        api.errorToThrow = nil
+        await vm.load()
+        #expect(vm.error == nil && vm.scheduleError == nil)
+        let original = vm.schedule
+        let revised = ReminderSchedule.Time(hour: 22, minute: 35)
+        api.errorToThrow = .timedOut
+        await #expect(throws: APIError.self) { try await vm.save(revised, for: .evening) }
+        #expect(vm.schedule == original && !vm.isSaving)
+        api.errorToThrow = nil
+        try await vm.save(revised, for: .evening)
+        #expect(vm.schedule?.evening == revised)
+    }
+
+    @Test("Колесо выбора сохраняет часы и минуты на границах суток")
+    func clock() {
+        for hour in [0, 1, 2, 12, 23] {
+            for minute in [0, 1, 30, 59] {
+                let value = ReminderSchedule.Time(hour: hour, minute: minute)
+                #expect(ReminderSchedule.Time(pickerDate: value.pickerDate) == value)
+            }
+        }
+    }
+}
+
 // MARK: - Самопроверка
 
 @Suite("SelfcheckViewModel")
