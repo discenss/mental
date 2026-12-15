@@ -98,7 +98,10 @@ struct MapProgramView: View {
         if let goal = map.book.programGoals.first(where: { $0.code == code }),
            let context = map.book.context(focus) {
             Text("Может подойти").font(t.font.labelUppercase).foregroundStyle(t.action)
-            Text(map.programTitle(goal)).font(t.font.displaySerif(30))
+            HStack(spacing: 14) {
+                ProgramArtwork(code: code, size: 76)
+                Text(map.programTitle(goal)).font(t.font.displaySerif(28))
+            }
             PageCard {
                 Text(context.label).font(t.font.caption).foregroundStyle(t.inkMuted)
                 Text(context.words)

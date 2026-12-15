@@ -70,6 +70,12 @@ struct OnboardingView: View {
             }
         }
         .onChange(of: vm.modules.map(\.code)) { _, _ in
+            #if DEBUG && targetEnvironment(simulator)
+            if choosingRoute && QABootstrap.openPrograms && !vm.modules.isEmpty {
+                QABootstrap.openPrograms = false
+                showModulePicker = true
+            }
+            #endif
             if case .program(let code) = entry, vm.step == .intro,
                let module = vm.modules.first(where: { $0.code == code }) {
                 selectedProgram = module
@@ -374,9 +380,7 @@ struct ProgramCatalogRow: View {
     var body: some View {
         let (icon, color, summary) = label
         return HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.title3).foregroundStyle(color).frame(width: 42, height: 42)
-                .background(color.opacity(0.12), in: Circle()).accessibilityHidden(true)
+            ProgramArtwork(code: module.code, size: 68, fallback: icon)
             VStack(alignment: .leading, spacing: 6) {
                 Text(module.name).font(t.font.titleS).foregroundStyle(t.ink)
                 if !summary.isEmpty {
@@ -408,9 +412,12 @@ struct ModuleDetailView: View {
             t.paper.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: t.spacing.xl) {
+                    ProgramArtwork(code: module.code, size: 184)
+                        .frame(maxWidth: .infinity)
                     Text(module.name)
-                        .font(t.font.displaySerif(24))
+                        .font(t.font.displaySerif(28))
                         .foregroundStyle(t.ink)
+                        .accessibilityIdentifier("program.title." + module.code)
 
                     if let intro = module.passport?.intro {
                         Text(intro)

@@ -26,6 +26,37 @@ import XCTest
         add(a)
     }
 
+    func testCatalogIllustrations() throws {
+        guard let file = ProcessInfo.processInfo.environment["VERGE_LIVE_CONFIG"],
+              let data = FileManager.default.contents(atPath: file),
+              let config = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let codes = config["catalog"] as? [String],
+              let base = config["base"] as? String, base == "http://127.0.0.1:49751"
+        else { throw XCTSkip("Requires the local simulator fixture") }
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-verge_qa_reset", "YES", "-AppleLanguages", "(ru)",
+                               "-AppleLocale", "ru_RU", "-ridge_base_url_override", base]
+        app.launch()
+        XCTAssertTrue(app.buttons["welcome.catalog"].waitForExistence(timeout: 6))
+        shot(app, "Welcome")
+        app.buttons["welcome.catalog"].tap()
+        XCTAssertEqual(codes.count, 10)
+        for (index, code) in codes.enumerated() {
+            let row = app.buttons["program." + code]
+            XCTAssertTrue(row.waitForExistence(timeout: 5), code)
+            if !row.isHittable { app.swipeUp() }
+            if index == 0 || index == 5 || index == 9 { shot(app, "Catalog-\(index)") }
+            row.tap()
+            let title = app.staticTexts["program.title." + code]
+            XCTAssertTrue(title.waitForExistence(timeout: 6), code)
+            shot(app, code + "-A")
+            Thread.sleep(forTimeInterval: 0.65)
+            shot(app, code + "-B")
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+    }
+
     func testTodayMapAndRoutes() throws {
         let app = try signedInApp(game: false)
         func tap(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -45,7 +76,13 @@ import XCTest
         tap("route.dismiss")
         tap("lifeMap.entry")
         XCTAssertTrue(app.buttons["lifeMap.close"].waitForExistence(timeout: 6))
-        tap(app.buttons["lifeMap.start"].exists ? "lifeMap.start" : "lifeMap.resume")
+        if app.buttons["lifeMap.start"].exists {
+            XCTAssertTrue(app.staticTexts["Около 20 минут"].waitForExistence(timeout: 4))
+            shot(app, "Начало карты")
+            tap("lifeMap.start")
+        } else {
+            tap("lifeMap.resume")
+        }
         let field = app.descendants(matching: .any)["lifeMap.words"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         let draft = "Утренняя прогулка"

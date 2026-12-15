@@ -13,6 +13,11 @@ import UIKit
 /// - `-verge_qa_onboarded YES|NO` — считать онбординг пройденным;
 /// - `-verge_qa_no_animations YES` — выключить анимации UIKit (стабильные скриншоты).
 enum QABootstrap {
+    #if targetEnvironment(simulator)
+    /// Present the regular catalogue once, then leave all navigation to the reviewer.
+    @MainActor static var openPrograms = ProcessInfo.processInfo.environment["VERGE_OPEN_PROGRAMS"] == "1"
+    #endif
+
     static func apply(defaults: UserDefaults = .standard) {
         let args = ProcessInfo.processInfo.arguments
         func value(_ name: String) -> String? {

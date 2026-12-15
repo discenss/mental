@@ -10,7 +10,7 @@
 <div id="verge-zerkalo" lang="ru">
   <section class="z-game" aria-label="Зеркало">
     <header class="z-header">
-      <div class="z-name"><canvas class="z-logo" aria-hidden="true"></canvas>Зеркало</div>
+      <div class="z-name"><span class="z-logo" aria-hidden="true"><img src="data:image/jpeg;base64,__MIRROR_JPEG__" alt=""></span>Зеркало</div>
       <div class="z-modes" role="group" aria-label="Как открывать вопросы">
         <button type="button" data-mode="die" aria-pressed="true">Кубик</button>
         <button type="button" data-mode="cards" aria-pressed="false">Карты</button>
@@ -135,7 +135,11 @@
 #verge-zerkalo button:enabled:active {transform:scale(.967)}
 #verge-zerkalo .z-header {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 18px}
 #verge-zerkalo .z-name {display:flex;align-items:center;gap:8px;font:600 33px/1.13 var(--display);letter-spacing:-.85px}
-#verge-zerkalo .z-logo {width:27px;height:26px}
+#verge-zerkalo .z-logo {position:relative;display:block;width:46px;aspect-ratio:1;flex-shrink:0;border-radius:24%;overflow:hidden}
+#verge-zerkalo .z-logo img {display:block;width:100%;height:100%}
+#verge-zerkalo .z-logo::after {content:"";position:absolute;inset:0;clip-path:polygon(22% 79%,18% 60%,26% 36%,47% 13%,67% 6%,79% 15%,80% 35%,73% 54%,64% 69%,47% 78%,29% 83%);background:linear-gradient(116deg,transparent 36%,#fff8eccc 50%,transparent 64%);background-size:300% 100%;animation:mirrorGlint 2.25s ease-in-out infinite alternate}
+@keyframes mirrorGlint {from{background-position:95% 0}to{background-position:5% 0}}
+@media(prefers-reduced-motion:reduce){#verge-zerkalo .z-logo::after{display:none}}
 #verge-zerkalo .z-modes {display:flex;border-radius:100px;background:var(--tint);padding:3px}
 #verge-zerkalo .z-modes button {
   border-radius:100px;white-space:nowrap;padding:0 14px;
@@ -254,7 +258,7 @@
   #verge-zerkalo .z-game {padding:14px 12px 18px}
   #verge-zerkalo .z-modes button {padding:0 9px;font-size:12px}
   #verge-zerkalo .z-name {font-size:28px;gap:4px}
-  #verge-zerkalo .z-logo {width:22px}
+  #verge-zerkalo .z-logo {width:35px}
   #verge-zerkalo .z-actions {gap:8px;margin-top:13px}
   #verge-zerkalo .z-actions button {padding:9px 5px;min-height:49px}
 }
@@ -1087,12 +1091,6 @@ function drawBack(canvas,n){
   for(const x of [-1,1])star(66+46.5*x,92,5.9,gold)
   grain(17)
 }
-function brand(canvas,night){
-  const {path}=toolsFor(canvas,28,26,3)
-  path('M1 20 Q14 -3 27 9',night?'#d8ab71':'#af763a',1.7)
-  path('M1 11 Q13 3 27 21',night?'#e8d9c8':'#4b3730',1.25)
-}
-
 // The question and its scene are chosen together. A focused concern refines the current turn.
 const norm=s=>s.toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ').trim()
 function excerpt(s,max=85){
@@ -2271,7 +2269,6 @@ function refreshArt(){
     })
   }
   if(el('.z-logo').dataset.night!==String(night)){
-    brand(el('.z-logo'),night)
     if(!drawing&&!active&&mode==='die')paintPose(startPose,true)
     el('.z-logo').dataset.night=String(night)
   }

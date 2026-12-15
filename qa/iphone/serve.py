@@ -45,7 +45,7 @@ def main() -> None:
         codes = [m.program_code or m.code for m in programs.catalog(db)]
         if len(codes) != 10:
             raise SystemExit("Expected 10 programs")
-        labels = ["catalog", "demo", "routes"] + ["start-" + c for c in codes] + ["walk-" + c for c in codes]
+        labels = ["catalog", "demo"] + ["start-" + c for c in codes] + ["walk-" + c for c in codes] + ["routes"]
         for label in labels:
             uid = identity.resolve_or_create(db, "ios", str(uuid.uuid4())).id
             if label.startswith("walk-"):

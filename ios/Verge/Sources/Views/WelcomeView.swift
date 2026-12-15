@@ -38,7 +38,7 @@ struct WelcomeView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.bottom, 5)
                         choice("Составить карту жизни", detail: "Что тебя радует, а что беспокоит?",
-                               symbol: "map", color: jade, id: "map", note: "20 вопросов  ·  40–60 минут") {
+                               symbol: "map", color: jade, id: "map", note: "20 вопросов  ·  около 20 минут") {
                             onStart(.map)
                         }
                         choice("Подобрать программу", detail: "3 коротких вопроса · можно уточнить с ИИ",
@@ -80,7 +80,9 @@ struct WelcomeView: View {
                         id: String, note: String? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 14) {
-                if !type.isAccessibilitySize {
+                if id == "mirror" && !type.isAccessibilitySize {
+                    ProgramArtwork(code: "mirror", size: 50, fallback: symbol)
+                } else if !type.isAccessibilitySize {
                     Image(systemName: symbol)
                         .font(.system(size: 21, weight: .medium))
                         .foregroundStyle(color)

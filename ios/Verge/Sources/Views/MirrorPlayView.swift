@@ -31,7 +31,7 @@ struct MirrorEntry: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: 14) {
-                Image(systemName: "die.face.5").font(.title2).foregroundStyle(t.action)
+                ProgramArtwork(code: "mirror", size: 62, fallback: "die.face.5")
                 VStack(alignment: .leading, spacing: 5) {
                     Text("Зеркало").font(t.font.stepTitle)
                     Text("Разобрать ситуацию за несколько ходов").font(t.font.caption).foregroundStyle(t.inkMuted)
@@ -159,7 +159,9 @@ struct MirrorPlayView: View {
         failed = false
         guard let file = Bundle.main.url(forResource: "MirrorGame", withExtension: "html"),
               let html = try? String(contentsOf: file, encoding: .utf8) else { failed = true; return }
-        web?.loadHTMLString(html, baseURL: nil)
+        let mirror = UIImage(named: "verge-art-mirror")?.jpegData(compressionQuality: 0.85)
+        let source = html.replacingOccurrences(of: "__MIRROR_JPEG__", with: mirror?.base64EncodedString() ?? "")
+        web?.loadHTMLString(source, baseURL: nil)
     }
     func assist(_ value: String?) {
         generation += 1
