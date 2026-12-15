@@ -115,7 +115,7 @@ final class OnboardingViewModel: ObservableObject {
         ]
         for (slot, time) in slots {
             try? await api.updateSettings(slot: slot, hour: time.hour, minute: time.minute,
-                                          timezone: TimeZone.current.identifier,
+                                          timezone: TimeZone.autoupdatingCurrent.identifier,
                                           language: language.current.rawValue)
         }
         // разрешение на пуши спрашиваем ПОСЛЕ того, как человек выбрал время:

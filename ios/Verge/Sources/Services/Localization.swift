@@ -145,7 +145,7 @@ enum DateParsing {
     private static let naive: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = .current                       // наивная строка = локальное время
+        f.timeZone = .autoupdatingCurrent                       // наивная строка = локальное время
         f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
         return f
     }()
@@ -153,7 +153,7 @@ enum DateParsing {
     private static let naiveFraction: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = .current
+        f.timeZone = .autoupdatingCurrent
         f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSS"
         return f
     }()

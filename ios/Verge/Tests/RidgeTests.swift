@@ -409,6 +409,65 @@ struct OnboardingViewModelTests {
 
 @Suite("Профиль · напоминания")
 @MainActor struct ProfileTests {
+    @Test("Смена региона на телефоне сохраняет три времени и не дублирует запросы")
+    func travel() async throws {
+        let api = MockAPI()
+        let phone = TestPhone(zone: try #require(TimeZone(identifier: "Asia/Kathmandu")))
+        let auth = AuthViewModel(api: api, deviceTimeZone: { phone.zone })
+        let original = api.schedule
+        await auth.syncLocalTime(reportedZone: original.timezone)
+        await auth.syncLocalTime()
+        #expect(api.updateSettingsCallCount == 1)
+        #expect(api.schedule.timezone == phone.zone.identifier)
+        #expect(api.schedule.offsetLabel == "UTC+5:45")
+        phone.zone = try #require(TimeZone(identifier: "America/New_York"))
+        await auth.syncLocalTime()
+        #expect(api.updateSettingsCallCount == 2)
+        #expect(api.schedule.timezone == phone.zone.identifier)
+        for slot in ReminderSchedule.Slot.allCases { #expect(api.schedule[slot] == original[slot]) }
+    }
+
+    private final class TestPhone {
+        var zone: TimeZone
+        init(zone: TimeZone) { self.zone = zone }
+    }
+
+    @Test("После обрыва связи повторяем сверку, при совпадении поясов не пишем")
+    func travelOffline() async throws {
+        let api = MockAPI()
+        let zone = try #require(TimeZone(identifier: "Asia/Tokyo"))
+        let auth = AuthViewModel(api: api, deviceTimeZone: { zone })
+        let original = api.schedule
+        api.errorToThrow = .offline
+        await auth.syncLocalTime(reportedZone: original.timezone)
+        #expect(auth.timeZonePending)
+        #expect(api.schedule == original)
+        api.errorToThrow = nil
+        await auth.syncLocalTime()
+        #expect(!auth.timeZonePending)
+        #expect(api.schedule.timezone == zone.identifier)
+        await auth.syncLocalTime(reportedZone: zone.identifier)
+        #expect(api.updateSettingsCallCount == 1)
+    }
+
+    @Test("Новый местный день и переход на летнее время обновляют интерфейс без перезаписи профиля")
+    func localCalendarChanges() async throws {
+        let api = MockAPI()
+        let zone = try #require(TimeZone(identifier: "Europe/Berlin"))
+        let auth = AuthViewModel(api: api, deviceTimeZone: { zone })
+        let dates = ISO8601DateFormatter()
+        let start = try #require(dates.date(from: "2026-03-28T22:59:00Z"))
+        await auth.syncLocalTime(reportedZone: zone.identifier, now: start)
+        let initial = auth.clockRevision
+        await auth.syncLocalTime(now: start.addingTimeInterval(30))
+        #expect(auth.clockRevision == initial)
+        await auth.syncLocalTime(now: start.addingTimeInterval(60))
+        #expect(auth.clockRevision == initial + 1)
+        await auth.syncLocalTime(now: start.addingTimeInterval(7260))
+        #expect(auth.clockRevision == initial + 2)
+        #expect(api.updateSettingsCallCount == 0)
+    }
+
     @Test("Профиль загружает сохранённое расписание, меняет только выбранный слот и не пишет без изменений")
     func updateOneTime() async throws {
         let api = MockAPI()

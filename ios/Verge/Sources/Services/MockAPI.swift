@@ -74,7 +74,7 @@ final class MockAPI: RidgeAPIProtocol, @unchecked Sendable {
 
     func me() async throws -> MeResponse {
         try checkError()
-        return MeResponse(userId: 1, language: "ru", timezone: "Europe/Riga",
+        return MeResponse(userId: 1, language: "ru", timezone: schedule.timezone,
                           providers: ["ios"])
     }
 
@@ -242,6 +242,7 @@ final class MockAPI: RidgeAPIProtocol, @unchecked Sendable {
                         timezone: String?, language: String?) async throws {
         try checkError()
         updateSettingsCallCount += 1
+        if let timezone { schedule.timezone = timezone }
         if let slot, let part = ReminderSchedule.Slot(rawValue: slot), let hour, let minute {
             schedule[part] = .init(hour: hour, minute: minute)
         }

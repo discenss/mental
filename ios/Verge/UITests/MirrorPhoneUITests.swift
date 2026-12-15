@@ -180,7 +180,8 @@ import XCTest
               let data = FileManager.default.contents(atPath: file),
               let config = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let codes = config["catalog"] as? [String],
-              let base = config["base"] as? String, base == "http://127.0.0.1:49751"
+              let base = config["base"] as? String, let url = URL(string: base),
+              url.scheme == "http", url.host == "127.0.0.1", url.port != nil
         else { throw XCTSkip("Requires the local simulator fixture") }
         continueAfterFailure = false
         let app = XCUIApplication()
