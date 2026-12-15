@@ -174,10 +174,30 @@ struct DateParsingTests {
     @Test("Неделя в календаре начинается с понедельника")
     func weekStartsMonday() {
         let symbols = DateFormatting.weekdaySymbols(language: .ru)
-        #expect(symbols.count == 7)
+        #expect(symbols == ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"])
         // последний столбец — воскресенье
         let sunday = DateFormatting.weekdaySymbols(language: .en).last
         #expect(sunday == "S")
+    }
+}
+
+@Suite("Календарь дневника")
+@MainActor struct DiaryCalendarTests {
+    @Test("Дата фильтрует только свой день, смена месяца снимает выбор")
+    func selectedDay() async throws {
+        let api = MockAPI()
+        let entries = [1, 2].map { id in
+            JournalEntry(id: id, sourceType: .note, moduleCode: nil, moduleName: nil,
+                         week: nil, day: nil, text: "Запись \(id)", createdAt: "2026-12-0\(id)T14:00:00")
+        }
+        api.journalResult = entries
+        let vm = HistoryViewModel(api: api)
+        await vm.load()
+        #expect(vm.daysWithEntries.count == 2)
+        vm.select(try #require(DateParsing.date(from: entries[1].createdAt)))
+        #expect(vm.visibleEntries.map(\.id) == [2])
+        vm.shiftMonth(by: -1)
+        #expect(vm.selectedDate == nil && vm.visibleEntries.count == 2)
     }
 }
 

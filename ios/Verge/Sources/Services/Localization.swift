@@ -94,6 +94,10 @@ enum DateFormatting {
     static func monthTitle(_ date: Date, language: AppLanguage) -> String {
         let f = DateFormatter()
         f.locale = language.locale
+        if language == .ru {
+            f.dateFormat = "LLLL yyyy"
+            return f.string(from: date).capitalized(with: language.locale)
+        }
         f.setLocalizedDateFormatFromTemplate("LLLL yyyy")
         return f.string(from: date)
     }
@@ -111,6 +115,10 @@ enum DateFormatting {
     static func weekdaySymbols(language: AppLanguage) -> [String] {
         let f = DateFormatter()
         f.locale = language.locale
+        if language == .ru {
+            let symbols = f.shortStandaloneWeekdaySymbols ?? ["вс", "пн", "вт", "ср", "чт", "пт", "сб"]
+            return (Array(symbols[1...]) + [symbols[0]]).map { $0.capitalized(with: language.locale) }
+        }
         let symbols = f.veryShortStandaloneWeekdaySymbols ?? ["S", "M", "T", "W", "T", "F", "S"]
         // Foundation отдаёт с воскресенья; в продукте неделя начинается с понедельника
         return Array(symbols[1...]) + [symbols[0]]

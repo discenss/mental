@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreText
 
 /// Дизайн-система Ridge — палитра, типографика, отступы, радиусы.
 ///
@@ -122,6 +123,19 @@ struct Theme: Sendable {
         /// кегля, поэтому размеры прежних вызовов (26, 24, 22…) слегка увеличены.
         func displaySerif(_ size: CGFloat = 28) -> Font {
             .custom(Self.displayMedium, size: size * 1.15, relativeTo: .title)
+        }
+
+        var calendarMonth: Font { .custom(Self.displaySemibold, size: 26, relativeTo: .title2) }
+        /// Cormorant defaults to old-style numerals. Lining figures give the grid
+        /// a common baseline and tabular figures centre two-digit dates evenly.
+        func calendarDay(size: CGFloat) -> Font {
+            let features: [[UIFontDescriptor.FeatureKey: Int]] = [
+                [.type: kNumberCaseType, .selector: kUpperCaseNumbersSelector],
+                [.type: kNumberSpacingType, .selector: kMonospacedNumbersSelector]
+            ]
+            let descriptor = UIFontDescriptor(name: Self.displaySemibold, size: size)
+                .addingAttributes([.featureSettings: features])
+            return Font(UIFont(descriptor: descriptor, size: size))
         }
 
         var titleL: Font { .custom(Self.uiMedium, size: 24, relativeTo: .title2) }

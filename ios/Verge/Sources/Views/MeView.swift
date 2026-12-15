@@ -82,22 +82,12 @@ struct MeView: View {
 
     private var header: some View {
         HStack(spacing: 6) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 6) {
-                    VergeMark(size: 23)
-                    Text(verbatim: "Verge").font(t.font.displaySerif(21))
-                }.accessibilityElement(children: .combine)
-                Text("me.title").font(t.font.displaySerif(31))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("me.title")
-            }.layoutPriority(1)
+            VergePageTitle(title: "me.title").layoutPriority(1)
             Spacer(minLength: 0)
             if !type.isAccessibilitySize {
                 ProfileWindow().frame(minWidth: 98, maxWidth: 150)
             }
         }
-        .padding(.leading, 4)
     }
 
     private func route(_ active: EnrollmentSummary) -> some View {

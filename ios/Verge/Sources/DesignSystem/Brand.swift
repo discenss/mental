@@ -6,6 +6,27 @@ import SwiftUI
 
 // MARK: - Шапка
 
+/// Shared title for the three personal tabs. The home screen has its own pinned BrandBar.
+struct VergePageTitle: View {
+    let title: LocalizedStringKey
+    @Environment(\.theme) private var t
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                VergeMark(size: 23)
+                Text(verbatim: "Verge").font(t.font.displaySerif(21))
+            }.accessibilityElement(children: .combine)
+            Text(title)
+                .font(t.font.displaySerif(31))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+        }
+        .foregroundStyle(t.ink)
+        .padding(.leading, 4)
+    }
+}
+
 /// Компактная шапка экрана «Сегодня»: знак + слово Verge слева, название маршрута справа,
 /// тонкий разделитель снизу. Закреплена над лентой (не скроллится) и заменяет большой
 /// градиентный `HeroHeader` на активном экране дня.
