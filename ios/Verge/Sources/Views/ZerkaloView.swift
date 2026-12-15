@@ -96,16 +96,8 @@ private struct ZerkaloGame: View {
         switch session.phase {
         case .welcome:
             Text("zerkalo.title").font(t.font.dayTitle)
-            if let art = UIImage(named: "verge-art-mirror") {
-                Image(uiImage: art).resizable().scaledToFit()
-                    .frame(maxHeight: 194)
-                    .clipShape(RoundedRectangle(cornerRadius: t.corners.card))
-                    .frame(maxWidth: .infinity)
-                    .accessibilityHidden(true)
-            } else {
-                Image(systemName: "rectangle.portrait").font(.largeTitle)
-                    .frame(maxWidth: .infinity).accessibilityHidden(true)
-            }
+            ProgramArtwork(code: "mirror", size: 194, fallback: "rectangle.portrait")
+                .frame(maxWidth: .infinity)
             Text("zerkalo.ask").font(t.font.sectionTitle)
             Text("zerkalo.intro").font(t.font.longRead)
             Label("zerkalo.privacy", systemImage: "lock").font(t.font.caption).foregroundStyle(t.inkMuted)

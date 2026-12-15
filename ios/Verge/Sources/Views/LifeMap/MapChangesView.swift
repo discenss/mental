@@ -59,7 +59,7 @@ struct MapChangesView: View {
         if map.book.drafts.isEmpty {
             Button("Пройти все 20 вопросов заново") { confirmFull = true }
                 .frame(minHeight: 44).accessibilityIdentifier("program.fullRepeat")
-                .confirmationDialog("Повторить всю карту? Обычно это занимает 40–60 минут. Можно продолжить позже.",
+                .confirmationDialog("Повторить всю карту? Это займёт около 20 минут. Можно продолжить позже.",
                                     isPresented: $confirmFull, titleVisibility: .visible) {
                     Button("Начать полный повтор") {
                         map.book.beginRepeat(Set(map.book.numbers))

@@ -72,6 +72,9 @@ struct TodayView: View {
         .task {
             mapRevision += 1
             vm.load()
+            #if DEBUG && targetEnvironment(simulator)
+            if QABootstrap.openPrograms { showRoutes = true }
+            #endif
         }
         .onDisappear { vm.cancelLoading() }
         .sheet(isPresented: $showAskAI) { AskAIView(context: aiContext) }
@@ -355,8 +358,11 @@ struct TodayView: View {
                     .frame(maxWidth: .infinity, minHeight: showsFacet ? 124 : 0, alignment: .topLeading)
                     .background(alignment: .topTrailing) {
                         if showsFacet {
-                            // выходит к краю экрана за поля контента
-                            FacetArt().offset(x: t.spacing.section)
+                            if let code = vm.enrollment?.module {
+                                ProgramArtwork(code: code, size: isNarrowScreen ? 74 : 90)
+                            } else {
+                                FacetArt().offset(x: t.spacing.section)
+                            }
                         }
                     }
                     .padding(.top, t.spacing.m)

@@ -72,8 +72,11 @@ struct QuickMatchView: View {
                     if let code = choice, let goal = goals.first(where: { $0.code == code }) {
                         let module = modules.first { $0.code == code }
                         Text("Может подойти").font(t.font.caption).foregroundStyle(green)
-                        Text(module?.name ?? goal.program).font(t.font.displaySerif(30))
-                            .accessibilityIdentifier("quick.result." + code)
+                        HStack(spacing: 14) {
+                            ProgramArtwork(code: code, size: 76)
+                            Text(module?.name ?? goal.program).font(t.font.displaySerif(28))
+                                .accessibilityIdentifier("quick.result." + code)
+                        }
                         PageCard {
                             Text("Что хочется изменить").font(t.font.caption).foregroundStyle(t.action)
                             Text(goal.title).font(t.font.stepTitle)

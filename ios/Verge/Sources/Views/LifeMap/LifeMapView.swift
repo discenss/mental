@@ -32,7 +32,7 @@ struct LifeMapEntry: View {
                 VStack(alignment: .leading, spacing: t.spacing.xs) {
                     Text(title)
                         .font(t.font.stepTitle)
-                    Text(progress ?? (hasMap ? "Сферы жизни, ответы и изменения" : "20 вопросов · 40–60 минут, можно частями"))
+                    Text(progress ?? (hasMap ? "Сферы жизни, ответы и изменения" : "20 вопросов · около 20 минут, можно частями"))
                         .font(t.font.caption)
                         .foregroundStyle(t.inkMuted)
                 }
@@ -254,7 +254,7 @@ struct LifeMapNavigation: View {
             .font(t.font.body)
         PageCard {
             Label("20 открытых вопросов · 5 тем", systemImage: "text.bubble")
-            Label("Примерно 40–60 минут", systemImage: "clock")
+            Label("Около 20 минут", systemImage: "clock")
             Label("Можно прерваться и продолжить позже", systemImage: "pause.circle")
         }
         .foregroundStyle(Color(light: 0x2B6458, dark: 0x96C9B3))

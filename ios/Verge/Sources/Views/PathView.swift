@@ -82,9 +82,12 @@ struct PathView: View {
         // мелкая подпись снизу.
         let currentTitle = status.weekTitles.first { $0.week == status.week }?.title
         return PageCard {
-            Text(status.name)
-                .font(t.font.displaySerif(20))
-                .foregroundStyle(t.ink)
+            HStack(spacing: 14) {
+                ProgramArtwork(code: status.module, size: 60)
+                Text(status.name)
+                    .font(t.font.displaySerif(22))
+                    .foregroundStyle(t.ink)
+            }
 
             if status.status == .active || status.status == .selfcheckDue {
                 VStack(alignment: .leading, spacing: 2) {
