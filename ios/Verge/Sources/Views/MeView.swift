@@ -21,15 +21,31 @@ struct MeView: View {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     }
 
+    private func reloadProfile() async {
+        await vm.load()
+        guard !Task.isCancelled, !signingOut, vm.scheduleError == nil,
+              let zone = vm.schedule?.timezone else { return }
+        await auth.syncLocalTime(reportedZone: zone)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: t.spacing.section) {
                 header
                 if let error = vm.error {
-                    ErrorBanner(error: error) { Task { await vm.load() } }
+                    ErrorBanner(error: error) { Task { await reloadProfile() } }
                 }
                 if let active = vm.activeEnrollment { route(active) }
-                ReminderCards(vm: vm)
+                VStack(alignment: .leading, spacing: 10) {
+                    ReminderCards(vm: vm)
+                    if auth.timeZonePending {
+                        Text("Часовой пояс пока не обновился. Напоминания могут приходить по прежнему времени.")
+                            .font(t.font.caption).foregroundStyle(t.inkMuted)
+                        Button("Повторить") { Task { await reloadProfile() } }
+                            .font(t.font.bodyEmphasized).foregroundStyle(t.action)
+                            .frame(minHeight: 44)
+                    }
+                }
                 settings
                 signOut
             }
@@ -42,8 +58,11 @@ struct MeView: View {
         .foregroundStyle(t.ink)
         .background(t.paper.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
-        .task { await vm.load() }
-        .refreshable { await vm.load() }
+        .task { await reloadProfile() }
+        .refreshable { await reloadProfile() }
+        .onChange(of: auth.clockRevision) { _, _ in
+            if !signingOut && !vm.isSaving { Task { await vm.loadSchedule() } }
+        }
         .onChange(of: auth.providers) { _, _ in
             // Redeeming a Telegram code can merge profiles and change the active route.
             if !signingOut { Task { await vm.load() } }

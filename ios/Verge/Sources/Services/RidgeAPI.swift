@@ -128,15 +128,19 @@ actor RidgeAPI: RidgeAPIProtocol {
     private let decoder = JSONDecoder()
     private let encoder = JSONEncoder()
 
-    /// Базовый URL из xcconfig (`RIDGE_API_BASE_URL`), с возможностью переопределить
-    /// в настройках — удобно на устройстве, когда бэкенд на машине разработчика.
+    /// В TestFlight адрес берём из подписанного приложения. Подмена адреса
+    /// локальным сервером нужна только при разработке и в тестах.
     nonisolated var baseURL: String {
+        #if DEBUG
         if let override = UserDefaults.standard.string(forKey: "ridge_base_url_override"),
            !override.isEmpty {
             return override.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         }
-        let fromConfig = Bundle.main.object(forInfoDictionaryKey: "RIDGE_API_BASE_URL") as? String
-        let value = (fromConfig?.isEmpty == false ? fromConfig! : "http://127.0.0.1:8000")
+        #endif
+        let value = Bundle.main.object(forInfoDictionaryKey: "RIDGE_API_BASE_URL") as? String ?? ""
+        #if DEBUG
+        if value.isEmpty { return "http://127.0.0.1:8000" }
+        #endif
         return value.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
     }
 
@@ -177,7 +181,7 @@ actor RidgeAPI: RidgeAPIProtocol {
     // MARK: - Авторизация
 
     func signInWithApple(identityToken: String, language: String = "ru",
-                         timezone: String? = TimeZone.current.identifier) async throws -> AuthResponse {
+                         timezone: String? = TimeZone.autoupdatingCurrent.identifier) async throws -> AuthResponse {
         let result: AuthResponse = try await post("/api/v1/auth/apple", json: [
             "identity_token": identityToken,
             "language": language,
@@ -188,7 +192,7 @@ actor RidgeAPI: RidgeAPIProtocol {
     }
 
     func signInWithGoogle(idToken: String, language: String = "ru",
-                          timezone: String? = TimeZone.current.identifier) async throws -> AuthResponse {
+                          timezone: String? = TimeZone.autoupdatingCurrent.identifier) async throws -> AuthResponse {
         let result: AuthResponse = try await post("/api/v1/auth/google", json: [
             "id_token": idToken,
             "language": language,

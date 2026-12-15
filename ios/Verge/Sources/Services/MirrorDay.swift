@@ -24,7 +24,8 @@ import Combine
         #endif
         let day = MirrorDay(folder: folder)
         for event in [UIApplication.didBecomeActiveNotification, UIApplication.significantTimeChangeNotification,
-                      UIApplication.protectedDataDidBecomeAvailableNotification, .NSCalendarDayChanged] {
+                      UIApplication.protectedDataDidBecomeAvailableNotification, .NSCalendarDayChanged,
+                      .NSSystemTimeZoneDidChange] {
             NotificationCenter.default.publisher(for: event).receive(on: RunLoop.main)
                 .sink { [weak day] _ in day?.refresh() }.store(in: &day.observers)
         }

@@ -5,6 +5,7 @@ struct RootView: View {
     @EnvironmentObject private var auth: AuthViewModel
     @Environment(\.theme) private var t
 
+    @Environment(\.scenePhase) private var phase
     @State private var choice: EntryChoice = .signIn
 
     var body: some View {
@@ -39,6 +40,20 @@ struct RootView: View {
             if state == .ready || state == .needsWelcome { choice = .signIn }
         }
         .task { await auth.restoreSession() }
+        .onChange(of: phase) { _, value in
+            if value == .active { refreshClock() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
+            refreshClock()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            refreshClock()
+        }
+    }
+
+    private func refreshClock() {
+        guard auth.state == .ready || auth.state == .needsOnboarding else { return }
+        Task { await auth.syncLocalTime() }
     }
 }
 

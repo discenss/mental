@@ -24,6 +24,7 @@ struct TodayView: View {
     @State private var showRoutes = false
     @State private var showMirror = ZerkaloQA.opensGameOnLaunch
     @State private var mapRevision = 0
+    @State private var pendingClockRefresh = false
 
     /// Куда вернулись при последнем скролле (см. `scrollAnchor(_:space:)`) — нужно,
     /// чтобы вернуться к тому же месту после сворачивания/возврата на экран.
@@ -76,6 +77,19 @@ struct TodayView: View {
             #if DEBUG && targetEnvironment(simulator)
             if QABootstrap.openPrograms { showRoutes = true }
             #endif
+        }
+        .onChange(of: auth.clockRevision) { _, _ in
+            if showEveningFlow || vm.isSubmitting {
+                pendingClockRefresh = true
+            } else {
+                vm.load()
+            }
+        }
+        .onChange(of: showEveningFlow || vm.isSubmitting) { _, busy in
+            if !busy && pendingClockRefresh {
+                pendingClockRefresh = false
+                vm.load()
+            }
         }
         .onDisappear { vm.cancelLoading() }
         .sheet(isPresented: $showAskAI) { AskAIView(context: aiContext) }

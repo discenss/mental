@@ -29,8 +29,70 @@ final class AuthViewModel: ObservableObject {
     private let api: RidgeAPIProtocol
     private let language = LanguageStore.shared
 
-    init(api: RidgeAPIProtocol = RidgeAPI.shared) {
+    @Published private(set) var clockRevision = 0
+    @Published private(set) var timeZonePending = false
+    private let deviceTimeZone: () -> TimeZone
+    private var profileZone: String?
+    private var localDay: Date?
+    private var localOffset: Int?
+    private var clockSession = UUID()
+    private var syncingZone = false
+
+    init(api: RidgeAPIProtocol = RidgeAPI.shared,
+         deviceTimeZone: @escaping () -> TimeZone = { .autoupdatingCurrent }) {
         self.api = api
+        self.deviceTimeZone = deviceTimeZone
+    }
+
+    // В профиле хранится регион, а не текущее смещение UTC. Сервер сам учтёт
+    // переход на летнее время. Выбранные часы и минуты при поездке не меняем.
+    func syncLocalTime(reportedZone: String? = nil, now: Date = Date()) async {
+        guard !syncingZone else { return }
+        if let reportedZone { profileZone = reportedZone }
+        let session = clockSession
+        syncingZone = true
+        defer { if session == clockSession { syncingZone = false } }
+
+        // Два системных события могут прийти подряд, в том числе во время запроса.
+        while session == clockSession {
+            let zone = deviceTimeZone()
+            let identifier = zone.identifier
+            var calendar = Calendar.autoupdatingCurrent
+            calendar.timeZone = zone
+            let day = calendar.startOfDay(for: now)
+            let offset = zone.secondsFromGMT(for: now)
+            let needsUpdate = profileZone != identifier
+            if needsUpdate {
+                do {
+                    try await api.updateSettings(slot: nil, hour: nil, minute: nil,
+                                                 timezone: identifier, language: nil)
+                    guard session == clockSession else { return }
+                    profileZone = identifier
+                } catch {
+                    // Сервер мог сохранить изменение до потери соединения.
+                    guard session == clockSession else { return }
+                    profileZone = nil
+                    timeZonePending = true
+                    return
+                }
+            }
+            timeZonePending = false
+            if needsUpdate || localDay != day || localOffset != offset {
+                localDay = day
+                localOffset = offset
+                clockRevision += 1
+            }
+            if deviceTimeZone().identifier == identifier { return }
+        }
+    }
+
+    private func resetClock() {
+        clockSession = UUID()
+        profileZone = nil
+        syncingZone = false
+        timeZonePending = false
+        localDay = nil
+        localOffset = nil
     }
 
     // MARK: - Восстановление сессии
@@ -49,6 +111,7 @@ final class AuthViewModel: ObservableObject {
             let me = try await api.me()
             (api as? RidgeAPI)?.userId = me.userId
             providers = me.providers
+            await syncLocalTime(reportedZone: me.timezone)
             isOffline = false
             state = await resolveOnboardingState()
         } catch let error as APIError {
@@ -122,7 +185,7 @@ final class AuthViewModel: ObservableObject {
                 try await self.api.signInWithApple(
                     identityToken: identityToken,
                     language: language.current.rawValue,
-                    timezone: TimeZone.current.identifier)
+                    timezone: self.deviceTimeZone().identifier)
             }
         }
     }
@@ -134,7 +197,7 @@ final class AuthViewModel: ObservableObject {
             try await self.api.signInWithGoogle(
                 idToken: idToken,
                 language: language.current.rawValue,
-                timezone: TimeZone.current.identifier)
+                timezone: self.deviceTimeZone().identifier)
         }
     }
 
@@ -146,6 +209,7 @@ final class AuthViewModel: ObservableObject {
             _ = try await operation()
             let me = try? await api.me()
             providers = me?.providers ?? []
+            await syncLocalTime(reportedZone: me?.timezone)
             isOffline = false
             state = await resolveOnboardingState()
         } catch let error as APIError {
@@ -174,6 +238,8 @@ final class AuthViewModel: ObservableObject {
             let linked = try await api.redeemLinkCode(code)
             (api as? RidgeAPI)?.userId = linked.userId
             let me = try? await api.me()
+            resetClock()
+            await syncLocalTime(reportedZone: me?.timezone)
             providers = me?.providers ?? []
             return true
         } catch let error as APIError {
@@ -193,6 +259,7 @@ final class AuthViewModel: ObservableObject {
     }
 
     private func signOutLocally() {
+        resetClock()
         RidgeAPI.shared.clearSession()
         providers = []
         completedOnboarding = false

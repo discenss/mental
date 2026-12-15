@@ -67,7 +67,7 @@ struct ReminderSchedule: Decodable, Equatable, Sendable {
     }
 
     var morning, afternoon, evening: Time
-    let timezone: String
+    var timezone: String
 
     subscript(slot: Slot) -> Time {
         get {
