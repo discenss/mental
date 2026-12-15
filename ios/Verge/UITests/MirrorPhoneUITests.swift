@@ -117,6 +117,64 @@ import XCTest
         shot(app, "Крупные настройки")
     }
 
+    func testHistoryAndPathTitles() throws {
+        let app = try signedInApp(game: false, profile: "catalog")
+        func tap(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
+            let element = app.buttons[id].firstMatch
+            XCTAssertTrue(element.waitForExistence(timeout: 6), id, file: file, line: line)
+            if !element.isHittable { app.swipeUp() }
+            element.tap()
+        }
+        tap("tab.history")
+        let month = app.staticTexts["history.month"]
+        XCTAssertTrue(month.waitForExistence(timeout: 6))
+        let name = month.label
+        XCTAssertTrue(app.staticTexts["История"].exists)
+        let number = Calendar.current.component(.day, from: Date())
+        let id = "history.day.\(number)"
+        let today = app.buttons[id].firstMatch
+        XCTAssertTrue(today.waitForExistence(timeout: 5))
+        shot(app, "История")
+        tap(id)
+        XCTAssertTrue(today.isSelected)
+        shot(app, "Выбранный день")
+        if app.buttons["history.entry"].firstMatch.exists {
+            tap("history.entry")
+            let back = app.navigationBars.buttons.firstMatch
+            XCTAssertTrue(back.waitForExistence(timeout: 6))
+            shot(app, "Запись")
+            back.tap()
+            XCTAssertTrue(today.waitForExistence(timeout: 6))
+        }
+        tap("history.previous")
+        XCTAssertNotEqual(month.label, name)
+        tap("history.next")
+        XCTAssertEqual(month.label, name)
+        XCTAssertFalse(today.isSelected)
+        tap("tab.path")
+        XCTAssertTrue(app.staticTexts["Пройденный путь"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Выбрать маршрут"].waitForExistence(timeout: 5))
+        shot(app, "Пройденный путь")
+    }
+
+    func testHistoryDarkAndLarge() throws {
+        let device = XCUIDevice.shared
+        let previous = device.appearance
+        defer { device.appearance = previous }
+        device.appearance = .dark
+        let app = try signedInApp(game: false, arguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"
+        ])
+        let tab = app.buttons["tab.history"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 6))
+        tab.tap()
+        XCTAssertTrue(app.buttons["history.day.22"].waitForExistence(timeout: 5))
+        shot(app, "Календарь крупным шрифтом")
+        app.buttons["tab.path"].tap()
+        XCTAssertTrue(app.staticTexts["Пройденный путь"].waitForExistence(timeout: 6))
+        shot(app, "Путь крупным шрифтом")
+    }
+
     func testCatalogIllustrations() throws {
         guard let file = ProcessInfo.processInfo.environment["VERGE_LIVE_CONFIG"],
               let data = FileManager.default.contents(atPath: file),
