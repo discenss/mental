@@ -53,6 +53,14 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        # Cormorant Garamond (заголовки) и Manrope (интерфейс, чтение) — OFL, лежат в
+        # Resources/Fonts вместе с лицензиями. Имена файлов, а не PostScript-имена.
+        UIAppFonts:
+          - cormorant-garamond-500.ttf
+          - cormorant-garamond-600.ttf
+          - manrope-400.ttf
+          - manrope-500.ttf
+          - manrope-600.ttf
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         # Базовый адрес API и режим APNs приезжают из xcconfig — код читает их
@@ -99,6 +107,22 @@ targets:
         Release:
           TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Verge.app/Verge"
 
+  # Прогоны карты, выбора и игры на симуляторе с локальным сервером из qa/iphone.
+  VergeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: Verge
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: true
+        TEST_TARGET_NAME: Verge
+        # xcconfig конфигураций задаёт имя/bundle id приложения — тестовому раннеру нужны свои
+        PRODUCT_NAME: VergeUITests
+        PRODUCT_BUNDLE_IDENTIFIER: day.verge.app.uitests
+
 schemes:
   Verge:
     build:
@@ -112,3 +136,14 @@ schemes:
         - VergeTests
     archive:
       config: Release
+
+  VergeScreens:
+    build:
+      targets:
+        Verge: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - VergeUITests

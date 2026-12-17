@@ -174,10 +174,30 @@ struct DateParsingTests {
     @Test("Неделя в календаре начинается с понедельника")
     func weekStartsMonday() {
         let symbols = DateFormatting.weekdaySymbols(language: .ru)
-        #expect(symbols.count == 7)
+        #expect(symbols == ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"])
         // последний столбец — воскресенье
         let sunday = DateFormatting.weekdaySymbols(language: .en).last
         #expect(sunday == "S")
+    }
+}
+
+@Suite("Календарь дневника")
+@MainActor struct DiaryCalendarTests {
+    @Test("Дата фильтрует только свой день, смена месяца снимает выбор")
+    func selectedDay() async throws {
+        let api = MockAPI()
+        let entries = [1, 2].map { id in
+            JournalEntry(id: id, sourceType: .note, moduleCode: nil, moduleName: nil,
+                         week: nil, day: nil, text: "Запись \(id)", createdAt: "2026-12-0\(id)T14:00:00")
+        }
+        api.journalResult = entries
+        let vm = HistoryViewModel(api: api)
+        await vm.load()
+        #expect(vm.daysWithEntries.count == 2)
+        vm.select(try #require(DateParsing.date(from: entries[1].createdAt)))
+        #expect(vm.visibleEntries.map(\.id) == [2])
+        vm.shiftMonth(by: -1)
+        #expect(vm.selectedDate == nil && vm.visibleEntries.count == 2)
     }
 }
 
@@ -294,39 +314,212 @@ struct TodayViewModelTests {
 @MainActor
 struct OnboardingViewModelTests {
 
-    @Test("Значение вне 0…4 обрезается: на бэкенде это HTTP 500")
-    func clampsAnswerRange() async throws {
-        let mock = MockAPI()
-        let vm = OnboardingViewModel(api: mock)
-        vm.loadIntake()
-        try await Task.sleep(for: .milliseconds(50))
-
-        guard let question = vm.questions.first else {
-            Issue.record("вопросы не загрузились")
-            return
+    @Test("У каждой из десяти программ есть свой маршрут и уточнение")
+    func programs() throws {
+        let all = Set(try LifeMapGuide.load().goals.map(\.code))
+        #expect(Set(ProgramMatch.codes) == all)
+        #expect(Set(ProgramMatch.probes.keys) == all)
+        for code in all {
+            var quiz = ProgramMatch()
+            for _ in 0..<5 {
+                let question = try #require(quiz.next)
+                #expect(Set(question.options.flatMap(\.codes)) == all)
+                let answer = try #require(question.options.first { $0.codes.contains(code) })
+                quiz.record(answer)
+            }
+            #expect(quiz.next?.text == ProgramMatch.probes[code]?.text)
+            for _ in 0..<2 {
+                let answer = try #require(quiz.next?.options.first { $0.codes.contains(code) })
+                quiz.record(answer)
+            }
+            #expect(quiz.next == nil && quiz.answers.count == 7)
+            #expect(quiz.recommendations.first?.code == code)
+            #expect(quiz.recommendations.count == 2)
+            #expect(quiz.recommendations.allSatisfy { !$0.evidence.isEmpty })
         }
-        vm.answer(99, for: question)
-        #expect(vm.answers[question.n] == 4)
-        vm.answer(-5, for: question)
-        #expect(vm.answers[question.n] == 0)
     }
 
-    @Test("Пропущенные вопросы досылаются явными нулями")
-    func fillsSkippedAnswers() async throws {
+    @Test("Пропуски не дают рекомендаций, ответы можно менять, карта учитывается по желанию")
+    func adaptiveAnswers() throws {
+        var quiz = ProgramMatch()
+        for _ in 0..<10 {
+            #expect(quiz.next != nil)
+            quiz.record(.skipped)
+        }
+        #expect(quiz.next == nil && quiz.recommendations.isEmpty)
+        for _ in 0..<10 { quiz.previous() }
+        let written = ProgramMatch.Answer.free("Мне трудно сказать нет.")
+        quiz.record(written)
+        #expect(quiz.ranking.first?.code == "BOUND")
+        #expect(quiz.previous() == written)
+        #expect(quiz.ranking.allSatisfy { $0.weight == 0 })
+        quiz.mapHints = ["BURN": "Работа"]
+        #expect(quiz.ranking.first?.code == "BURN")
+        for _ in 0..<10 { quiz.record(.skipped) }
+        #expect(quiz.recommendations.isEmpty)
+    }
+
+    @Test("Слабый перевес вызывает уточнение, новый ответ меняет рекомендацию")
+    func adaptiveFollowups() throws {
+        var quiz = ProgramMatch()
+        for index in [1, 0, 2, 0, 0] {
+            let question = try #require(quiz.next)
+            quiz.record(question.options[index])
+        }
+        func select(_ code: String) throws {
+            let answer = try #require(quiz.next?.options.first { $0.codes == [code] })
+            quiz.record(answer)
+        }
+        try select("BURN")
+        try select("BURN")
+        #expect(quiz.next != nil && quiz.recommendations.isEmpty)
+        try select("BURN")
+        #expect(quiz.next == nil && quiz.recommendations.first?.code == "BURN")
+        quiz.previous()
+        try select("BOUND")
+        #expect(quiz.recommendations.first?.code == "BOUND")
+    }
+
+    @Test("Карта не переносит ни черновики, ни скрытые ответы в подбор")
+    func mapHints() throws {
+        var book = LifeMapBook(guide: try LifeMapGuide.load())
+        book.drafts[1] = .init(words: "Мне трудно сказать нет.")
+        #expect(ProgramMatch.hints(from: book).isEmpty)
+        var mark = LifeMapMark("work")
+        mark.concern = .anxious
+        book.marks.append(mark)
+        let hints = ProgramMatch.hints(from: book)
+        #expect(!hints.isEmpty && ProgramMatch().mapHints.isEmpty)
+        book.beginRepeat([1])
+        #expect(book.isRepeating && ProgramMatch.hints(from: book).isEmpty)
+    }
+
+    @Test("Выбор программы не отправляет нули в старую анкету")
+    func noFakeAnswers() async throws {
         let mock = MockAPI()
         let vm = OnboardingViewModel(api: mock)
-        vm.loadIntake()
-        try await Task.sleep(for: .milliseconds(50))
+        vm.loadCatalog()
+        for _ in 0..<100 where vm.modules.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        let module = try #require(vm.modules.first)
+        let enrolled = await vm.enroll(in: module.code)
+        #expect(enrolled && vm.step == .reminders)
+        #expect(mock.submitIntakeCallCount == 0)
+    }
+}
 
-        // отвечаем только на первый из двух
-        if let first = vm.questions.first {
-            vm.answer(3, for: first)
+@Suite("Профиль · напоминания")
+@MainActor struct ProfileTests {
+    @Test("Смена региона на телефоне сохраняет три времени и не дублирует запросы")
+    func travel() async throws {
+        let api = MockAPI()
+        let phone = TestPhone(zone: try #require(TimeZone(identifier: "Asia/Kathmandu")))
+        let auth = AuthViewModel(api: api, deviceTimeZone: { phone.zone })
+        let original = api.schedule
+        await auth.syncLocalTime(reportedZone: original.timezone)
+        await auth.syncLocalTime()
+        #expect(api.updateSettingsCallCount == 1)
+        #expect(api.schedule.timezone == phone.zone.identifier)
+        #expect(api.schedule.offsetLabel == "UTC+5:45")
+        phone.zone = try #require(TimeZone(identifier: "America/New_York"))
+        await auth.syncLocalTime()
+        #expect(api.updateSettingsCallCount == 2)
+        #expect(api.schedule.timezone == phone.zone.identifier)
+        for slot in ReminderSchedule.Slot.allCases { #expect(api.schedule[slot] == original[slot]) }
+    }
+
+    private final class TestPhone {
+        var zone: TimeZone
+        init(zone: TimeZone) { self.zone = zone }
+    }
+
+    @Test("После обрыва связи повторяем сверку, при совпадении поясов не пишем")
+    func travelOffline() async throws {
+        let api = MockAPI()
+        let zone = try #require(TimeZone(identifier: "Asia/Tokyo"))
+        let auth = AuthViewModel(api: api, deviceTimeZone: { zone })
+        let original = api.schedule
+        api.errorToThrow = .offline
+        await auth.syncLocalTime(reportedZone: original.timezone)
+        #expect(auth.timeZonePending)
+        #expect(api.schedule == original)
+        api.errorToThrow = nil
+        await auth.syncLocalTime()
+        #expect(!auth.timeZonePending)
+        #expect(api.schedule.timezone == zone.identifier)
+        await auth.syncLocalTime(reportedZone: zone.identifier)
+        #expect(api.updateSettingsCallCount == 1)
+    }
+
+    @Test("Новый местный день и переход на летнее время обновляют интерфейс без перезаписи профиля")
+    func localCalendarChanges() async throws {
+        let api = MockAPI()
+        let zone = try #require(TimeZone(identifier: "Europe/Berlin"))
+        let auth = AuthViewModel(api: api, deviceTimeZone: { zone })
+        let dates = ISO8601DateFormatter()
+        let start = try #require(dates.date(from: "2026-03-28T22:59:00Z"))
+        await auth.syncLocalTime(reportedZone: zone.identifier, now: start)
+        let initial = auth.clockRevision
+        await auth.syncLocalTime(now: start.addingTimeInterval(30))
+        #expect(auth.clockRevision == initial)
+        await auth.syncLocalTime(now: start.addingTimeInterval(60))
+        #expect(auth.clockRevision == initial + 1)
+        await auth.syncLocalTime(now: start.addingTimeInterval(7260))
+        #expect(auth.clockRevision == initial + 2)
+        #expect(api.updateSettingsCallCount == 0)
+    }
+
+    @Test("Профиль загружает сохранённое расписание, меняет только выбранный слот и не пишет без изменений")
+    func updateOneTime() async throws {
+        let api = MockAPI()
+        let data = #"{"timezone":"Asia/Kathmandu","morning":{"hour":7,"minute":5},"afternoon":{"hour":13,"minute":17},"evening":{"hour":22,"minute":55}}"#
+        api.schedule = try JSONDecoder().decode(ReminderSchedule.self, from: Data(data.utf8))
+        let original = api.schedule
+        let vm = MeViewModel(api: api)
+        await vm.load()
+        #expect(vm.schedule == original)
+        #expect(vm.schedule?.morning.label == "07:05")
+        #expect(vm.schedule?.offsetLabel == "UTC+5:45")
+        try await vm.save(original.morning, for: .morning)
+        #expect(api.updateSettingsCallCount == 0)
+        let revised = ReminderSchedule.Time(hour: 8, minute: 30)
+        try await vm.save(revised, for: .morning)
+        #expect(api.updateSettingsCallCount == 1)
+        #expect(api.schedule.morning == revised)
+        #expect(api.schedule.afternoon == original.afternoon)
+        #expect(api.schedule.evening == original.evening)
+        let reopened = MeViewModel(api: api)
+        await reopened.load()
+        #expect(reopened.schedule == vm.schedule)
+    }
+
+    @Test("Ошибка не подменяет расписание, после восстановления сети доступен повтор")
+    func settingsErrors() async throws {
+        let api = MockAPI()
+        let vm = MeViewModel(api: api)
+        api.errorToThrow = .offline
+        await vm.load()
+        #expect(vm.schedule == nil && vm.scheduleError != nil)
+        api.errorToThrow = nil
+        await vm.load()
+        #expect(vm.error == nil && vm.scheduleError == nil)
+        let original = vm.schedule
+        let revised = ReminderSchedule.Time(hour: 22, minute: 35)
+        api.errorToThrow = .timedOut
+        await #expect(throws: APIError.self) { try await vm.save(revised, for: .evening) }
+        #expect(vm.schedule == original && !vm.isSaving)
+        api.errorToThrow = nil
+        try await vm.save(revised, for: .evening)
+        #expect(vm.schedule?.evening == revised)
+    }
+
+    @Test("Колесо выбора сохраняет часы и минуты на границах суток")
+    func clock() {
+        for hour in [0, 1, 2, 12, 23] {
+            for minute in [0, 1, 30, 59] {
+                let value = ReminderSchedule.Time(hour: hour, minute: minute)
+                #expect(ReminderSchedule.Time(pickerDate: value.pickerDate) == value)
+            }
         }
-        await vm.submitIntake()
-
-        #expect(mock.submitIntakeCallCount == 1)
-        #expect(mock.lastIntakeAnswers.count == vm.questions.count,
-                "бэкенд молча считает пропуски нулями — отправляем их явно")
     }
 }
 

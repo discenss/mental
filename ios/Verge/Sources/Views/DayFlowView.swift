@@ -13,6 +13,7 @@ struct DayFlowView: View {
 
     @State private var index = 0
     @State private var didSubmit = false
+    @State private var includeInMap = false
 
     /// Шаги вечерней сессии, кроме служебных.
     private var flowSteps: [DayStep] {
@@ -53,6 +54,15 @@ struct DayFlowView: View {
                             if let step = currentStep {
                                 stepContent(step)
                                     .id(index)
+                            }
+                            if isLast && vm.canAddPractice {
+                                PageCard {
+                                    Toggle("Добавить в карту жизни", isOn: $includeInMap)
+                                        .tint(t.action).font(t.font.stepTitle)
+                                        .accessibilityIdentifier("program.sharePractice")
+                                    Text("В «Моей карте» на этом устройстве останется копия твоих текстовых ответов за сегодня. Их можно удалить отдельно. Verge может подсветить упомянутые сферы на рисунке. Твои оценки сохранятся.")
+                                        .font(t.font.caption).foregroundStyle(t.inkMuted)
+                                }
                             }
                         }
                         .padding(t.spacing.xl)
@@ -145,11 +155,11 @@ struct DayFlowView: View {
         let reflectionIndex = flowSteps[0...index].filter { $0.kind == .freeText }.count - 1
 
         return VStack(alignment: .leading, spacing: t.spacing.l) {
-            LabelTag(text: L10n("today.reflection").text, color: t.terracotta)
+            LabelTag(text: L10n("today.reflection").text, color: t.action)
 
             if let prompt = step.prompt {
                 Text(prompt)
-                    .font(t.font.titleS)
+                    .font(t.font.sectionTitle)
                     .foregroundStyle(t.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -199,7 +209,7 @@ struct DayFlowView: View {
         if isLast {
             didSubmit = true
             Task {
-                let ok = await vm.closeDay()
+                let ok = await vm.closeDay(includeInMap: includeInMap)
                 if ok {
                     onFinish()
                     dismiss()
@@ -231,7 +241,7 @@ struct VoiceTextEditor: View {
                 if text.isEmpty {
                     Text(placeholder)
                         .font(t.font.body)
-                        .foregroundStyle(t.inkDim)
+                        .foregroundStyle(t.inkMuted)
                         .padding(.horizontal, t.spacing.m)
                         .padding(.vertical, t.spacing.m + 2)
                         .allowsHitTesting(false)
@@ -253,7 +263,7 @@ struct VoiceTextEditor: View {
             HStack {
                 Button {
                     if recorder.isRecording {
-                        recorder.stop()
+                        recorder.finishDictation()
                     } else {
                         recorder.start(locale: language.current.locale, existing: text)
                     }
@@ -261,8 +271,9 @@ struct VoiceTextEditor: View {
                     Label(recorder.isRecording ? "today.voiceStop" : "today.voiceInput",
                           systemImage: recorder.isRecording ? "stop.circle" : "mic")
                         .font(t.font.caption)
-                        .foregroundStyle(recorder.isRecording ? t.safety : t.terracotta)
+                        .foregroundStyle(recorder.isRecording ? t.safety : t.action)
                 }
+                .disabled(recorder.isPreparing || recorder.isFinishing)
                 .accessibilityLabel(Text(recorder.isRecording ? "today.voiceStop" : "today.voiceInput"))
 
                 Spacer()
@@ -275,7 +286,7 @@ struct VoiceTextEditor: View {
             }
         }
         .onChange(of: recorder.transcript) { _, new in
-            if recorder.isRecording, !new.isEmpty { text = new }
+            if !new.isEmpty { text = new }
         }
         .onDisappear { recorder.stop() }
     }

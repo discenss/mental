@@ -30,12 +30,37 @@ private func signIn(_ label: String) throws {
     let cfg = try #require(live)
     let acc = try #require(cfg.accounts[label])
     UserDefaults.standard.set(cfg.base, forKey: "ridge_base_url_override")
+    try #require(RidgeAPI.shared.baseURL == cfg.base.trimmingCharacters(in: CharacterSet(charactersIn: "/")))
     RidgeAPI.shared.token = acc.token
     RidgeAPI.shared.userId = acc.uid
 }
 
 @Suite("Живой сервер: десять программ", .serialized, .enabled(if: live != nil))
 struct LiveServerContractTests {
+
+    @Test("Профиль и расписание на тестовом сервере следуют за телефоном")
+    @MainActor func travelWithReminders() async throws {
+        let cfg = try #require(live)
+        guard let url = URL(string: cfg.base), url.scheme == "http", url.host == "127.0.0.1" else { return }
+        try signIn("catalog")
+        let api = RidgeAPI.shared
+        let original = try await api.reminderSchedule()
+        let initial = try await api.me()
+        #expect(initial.timezone == original.timezone)
+        let destination = try #require(TimeZone(identifier: "Asia/Kathmandu"))
+        let auth = AuthViewModel(api: api, deviceTimeZone: { destination })
+        await auth.syncLocalTime(reportedZone: initial.timezone)
+        let moved = try await api.me()
+        let schedule = try await api.reminderSchedule()
+        #expect(!auth.timeZonePending)
+        #expect(moved.timezone == destination.identifier)
+        #expect(moved.language == initial.language)
+        #expect(schedule.timezone == destination.identifier)
+        for slot in ReminderSchedule.Slot.allCases { #expect(schedule[slot] == original[slot]) }
+        try await api.updateSettings(slot: nil, hour: nil, minute: nil, timezone: original.timezone, language: nil)
+        let restored = try await api.reminderSchedule()
+        #expect(original == restored)
+    }
 
     @Test("Каталог: ровно ожидаемые коды, без внутренних версий и QA")
     func catalog() async throws {
