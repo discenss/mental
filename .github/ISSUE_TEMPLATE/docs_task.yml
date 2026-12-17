@@ -1,0 +1,16 @@
+name: Документация
+description: Написать или обновить документацию (RUNBOOK, архитектура, гайды)
+title: "[docs] "
+labels: [docs]
+body:
+  - type: input
+    id: doc
+    attributes:
+      label: Какой документ
+      placeholder: "docs/RUNBOOK.md, ONBOARDING.md, README ..."
+    validations: {required: true}
+  - type: textarea
+    id: what
+    attributes:
+      label: Что нужно описать или исправить
+    validations: {required: true}

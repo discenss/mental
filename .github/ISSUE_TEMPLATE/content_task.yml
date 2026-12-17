@@ -1,0 +1,24 @@
+name: Материалы и контент
+description: Программы, сценарии практик, квизы, аудио, тексты для App Store
+title: "[content] "
+labels: [content]
+body:
+  - type: dropdown
+    id: program
+    attributes:
+      label: Программа
+      # по релизу 10 программ (materials/releases/2026-11-23); коды — после решения в #34
+      options: [Тревога, Границы, Выгорание, Прокрастинация, Самооценка, Пара, Право быть,
+                Своя жизнь, Вопреки себе, Вернуть себя, Онбординг, Другая / общее]
+    validations: {required: true}
+  - type: input
+    id: scope
+    attributes:
+      label: Что именно
+      placeholder: "неделя 2, день 3 / аудио недели 1 / описание для App Store"
+    validations: {required: true}
+  - type: textarea
+    id: details
+    attributes:
+      label: Задача и критерии готовности
+    validations: {required: true}

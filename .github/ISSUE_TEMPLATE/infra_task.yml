@@ -1,0 +1,15 @@
+name: Инфраструктура / техдолг
+description: Деплой, CI, Docker, бэкапы, рефакторинг, обновление зависимостей
+title: "[infra] "
+labels: [infra]
+body:
+  - type: textarea
+    id: why
+    attributes:
+      label: Что и зачем
+    validations: {required: true}
+  - type: textarea
+    id: done
+    attributes:
+      label: Критерии готовности
+      placeholder: "- [ ] ..."

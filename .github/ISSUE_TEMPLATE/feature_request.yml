@@ -1,5 +1,6 @@
 name: Задача / фича
 description: Новая функциональность или улучшение
+title: "[feat] "
 labels: [enhancement]
 body:
   - type: dropdown
