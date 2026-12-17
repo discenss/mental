@@ -2,6 +2,8 @@
 
 (Авторам текстов и контента — см. [materials/CONTRIBUTING.md](materials/CONTRIBUTING.md).)
 
+(ИИ-агентам — Claude, Codex и другим — см. [AGENTS.md](AGENTS.md): те же правила, сформулированные как обязательные. Главное — никаких изменений без задачи.)
+
 ## Поток работы
 
 1. **Задача** — каждая работа начинается с issue на борде [GitHub Project «Verge»](https://github.com/users/discenss/projects). Колонки: Backlog → Todo → In progress → In review → Done. Метки: область (`backend`, `bot`, `ios`, `content`, `infra`, `docs`) и приоритет (`P0`–`P3`; `P0` = блокер беты).
