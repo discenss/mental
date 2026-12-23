@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreText
 
 /// Дизайн-система Ridge — палитра, типографика, отступы, радиусы.
 ///
@@ -33,22 +34,50 @@ struct Theme: Sendable {
     let border: Color
     let borderStrong: Color
     let terracotta: Color
+    /// Семантическая пара «основное действие»: кнопки, ссылки, активная вкладка.
+    /// Исходная `terracotta` (3,25:1 с белым) остаётся для декора — действию нужна
+    /// глубже: белый на `action` даёт 5,68:1, на светлом краю градиента кнопки — 4,76:1.
+    let action: Color
+    /// Текст/иконка на заливке `action` (в тёмной теме — тёмный, а не белый).
+    let onAction: Color
+    /// Светлый край градиента основной кнопки (перепад очень мягкий).
+    let actionLift: Color
+    /// Мягкий терракотовый фон для небольших выделений.
+    let actionSubtle: Color
+    /// Объёмная грань во вступлении «Сегодня» (только декор).
+    let facetLight: Color
+    let facetHighlight: Color
+    let facetMid: Color
+    let facetEdge: Color
+    let facetLine: Color
     let sage: Color
     let dustyBlue: Color
     let amber: Color
     let safety: Color
 
     private init() {
-        paper            = Color(light: 0xFAF6F0, dark: 0x171513)
-        surface          = Color(light: 0xFFFFFF, dark: 0x201D1A)
-        surfaceSecondary = Color(light: 0xF5F1EB, dark: 0x2A2622)
-        ink              = Color(light: 0x2B2823, dark: 0xF2EDE6)
-        inkMuted         = Color(light: 0x6B6560, dark: 0xB5ADA4)
+        // «Тёплый обзор» (v3): кремовый фон, графит, глубокая терракота действия.
+        paper            = Color(light: 0xF8F5EF, dark: 0x171513)
+        surface          = Color(light: 0xFFFDF9, dark: 0x201D1A)
+        surfaceSecondary = Color(light: 0xF1EBE2, dark: 0x2A2622)
+        ink              = Color(light: 0x352D2A, dark: 0xF2EDE6)
+        inkMuted         = Color(light: 0x73665E, dark: 0xB5ADA4)
+        // inkDim — только для неважного/декоративного (подсказки, выключенное):
+        // на светлом фоне даёт < 4,5:1, смысловой текст им не набираем.
         inkDim           = Color(light: 0x9B958F, dark: 0x8A837B)
         inkWhisper       = Color(light: 0xD1CCC5, dark: 0x4A443E)
-        border           = Color(light: 0xE8E3DC, dark: 0x322D28)
+        border           = Color(light: 0xE5DCD1, dark: 0x322D28)
         borderStrong     = Color(light: 0xC8C2BA, dark: 0x4A443E)
         terracotta       = Color(light: 0xC97B5A, dark: 0xD98F6E)
+        action           = Color(light: 0x96563F, dark: 0xD98F6E)
+        onAction         = Color(light: 0xFFFFFF, dark: 0x241A14)
+        actionLift       = Color(light: 0xA26346, dark: 0xE39E7F)
+        actionSubtle     = Color(light: 0xEEE0D3, dark: 0x362820)
+        facetLight       = Color(light: 0xE6D8C5, dark: 0x3B322B)
+        facetHighlight   = Color(light: 0xF5EDE0, dark: 0x4A3F36)
+        facetMid         = Color(light: 0xD9BFA0, dark: 0x5C4A3A)
+        facetEdge        = Color(light: 0xBE9C77, dark: 0x7A6248)
+        facetLine        = Color(light: 0xB68B58, dark: 0x9C7B52)
         sage             = Color(light: 0x7A8B73, dark: 0x93A48B)
         dustyBlue        = Color(light: 0x7B8FA8, dark: 0x93A6BD)
         amber            = Color(light: 0xD9A05B, dark: 0xE0AE72)
@@ -77,30 +106,74 @@ struct Theme: Sendable {
 
     // MARK: - Типографика
     //
-    // Три «личности» (замысел Rhythmos, сохраняем): serif-italic = рефлексивное,
-    // rounded = числа, system = интерфейс. Кастомных шрифтов нет.
+    // Две гарнитуры «Тёплого обзора» (v3): Cormorant Garamond — заголовки, знак Verge и
+    // номера шагов; Manrope — интерфейс и длинное чтение. Rounded остаётся для чисел.
+    // Все шрифты заданы через `relativeTo:`, поэтому масштабируются с Dynamic Type; если
+    // файл шрифта не подключён, система подставит свой — без падения и без обрезки.
 
     struct Fonts: Sendable {
+        // PostScript-имена из файлов в Resources/Fonts (регистрация — UIAppFonts).
+        private static let displayMedium = "CormorantGaramond-Medium"
+        private static let displaySemibold = "CormorantGaramond-SemiBold"
+        private static let uiRegular = "Manrope-Regular"
+        private static let uiMedium = "Manrope-Medium"
+        private static let uiSemibold = "Manrope-SemiBold"
+
+        /// Заголовок в стиле Cormorant. Cormorant визуально мельче системного шрифта того же
+        /// кегля, поэтому размеры прежних вызовов (26, 24, 22…) слегка увеличены.
         func displaySerif(_ size: CGFloat = 28) -> Font {
-            .system(size: size, design: .serif).italic()
+            .custom(Self.displayMedium, size: size * 1.15, relativeTo: .title)
         }
 
-        var titleL: Font { .system(size: 24, weight: .medium) }
-        var titleM: Font { .system(size: 22, weight: .medium) }
-        var titleS: Font { .system(size: 17, weight: .medium) }
+        var calendarMonth: Font { .custom(Self.displaySemibold, size: 26, relativeTo: .title2) }
+        /// Cormorant defaults to old-style numerals. Lining figures give the grid
+        /// a common baseline and tabular figures centre two-digit dates evenly.
+        func calendarDay(size: CGFloat) -> Font {
+            let features: [[UIFontDescriptor.FeatureKey: Int]] = [
+                [.type: kNumberCaseType, .selector: kUpperCaseNumbersSelector],
+                [.type: kNumberSpacingType, .selector: kMonospacedNumbersSelector]
+            ]
+            let descriptor = UIFontDescriptor(name: Self.displaySemibold, size: size)
+                .addingAttributes([.featureSettings: features])
+            return Font(UIFont(descriptor: descriptor, size: size))
+        }
 
-        var body: Font { .system(size: 15) }
-        var bodyEmphasized: Font { .system(size: 15, weight: .medium) }
+        var titleL: Font { .custom(Self.uiMedium, size: 24, relativeTo: .title2) }
+        var titleM: Font { .custom(Self.uiMedium, size: 22, relativeTo: .title3) }
+        var titleS: Font { .custom(Self.uiMedium, size: 17, relativeTo: .headline) }
+
+        var body: Font { .custom(Self.uiRegular, size: 15, relativeTo: .body) }
+        var bodyEmphasized: Font { .custom(Self.uiMedium, size: 15, relativeTo: .body) }
         var bodySerif: Font { .system(size: 15, design: .serif).italic() }
-        /// Текст карточек-чтения (фокус/задание дня и т.п.) — без italic, в паре с
-        /// `displaySerif` над ними: `body` рядом с serif-заголовком выглядел как два
-        /// случайных шрифта вперемешку.
-        var bodyReading: Font { .system(size: 16, design: .serif) }
+        /// Текст карточек-чтения (фокус/задание дня и т.п.). Длинное чтение набираем
+        /// Manrope, не Cormorant.
+        var bodyReading: Font { .custom(Self.uiRegular, size: 16, relativeTo: .body) }
 
-        var caption: Font { .system(size: 13) }
-        var labelS: Font { .system(size: 11, weight: .medium) }
-        var labelUppercase: Font { .system(size: 11, weight: .medium) }
+        var caption: Font { .custom(Self.uiRegular, size: 13, relativeTo: .footnote) }
+        var labelS: Font { .custom(Self.uiMedium, size: 12, relativeTo: .caption) }
+        var labelUppercase: Font { .custom(Self.uiSemibold, size: 12, relativeTo: .caption) }
         var tab: Font { .system(size: 10, weight: .medium) }
+
+        // Экран «Сегодня» (v3)
+        /// Словесный знак Verge в шапке.
+        var brand: Font { .custom(Self.displaySemibold, size: 34, relativeTo: .title) }
+        /// Название дня — центр композиции.
+        var dayTitle: Font { .custom(Self.displayMedium, size: 49, relativeTo: .largeTitle) }
+        /// Для узких экранов (iPhone SE, mini): длинные слова названия дня не переносятся посреди слова.
+        var dayTitleCompact: Font { .custom(Self.displayMedium, size: 41, relativeTo: .largeTitle) }
+        /// Заголовки секций («Практика дня», «Задание на сегодня»).
+        var sectionTitle: Font { .custom(Self.displayMedium, size: 29, relativeTo: .title) }
+        /// Собственное название практики внутри карточки.
+        var practiceName: Font { .custom(Self.displayMedium, size: 24, relativeTo: .title2) }
+        /// Номер шага 01/02 — декоративная метка.
+        var stepNumber: Font { .custom(Self.displayMedium, size: 30, relativeTo: .title) }
+        var stepTitle: Font { .custom(Self.uiSemibold, size: 15, relativeTo: .body) }
+        /// Фокус дня под названием и анонс практики.
+        var lead: Font { .custom(Self.uiRegular, size: 15, relativeTo: .callout) }
+        /// Полный текст практики.
+        var longRead: Font { .custom(Self.uiRegular, size: 17, relativeTo: .body) }
+        var buttonLabel: Font { .custom(Self.uiSemibold, size: 16, relativeTo: .body) }
+        var routeLabel: Font { .custom(Self.uiMedium, size: 12, relativeTo: .caption) }
 
         var numericL: Font { .system(size: 28, weight: .medium, design: .rounded) }
         var numericM: Font { .system(size: 17, weight: .medium, design: .rounded) }
@@ -128,7 +201,9 @@ struct Theme: Sendable {
     struct Corners: Sendable {
         let card: CGFloat = 14
         let cardLarge: CGFloat = 16
-        let button: CGFloat = 14
+        let button: CGFloat = 12
+        /// Поверхность практики.
+        let practice: CGFloat = 18
         let input: CGFloat = 12
         /// Для «таблеток» на практике используется `Capsule()`; значение — для рамок.
         let pill: CGFloat = 100

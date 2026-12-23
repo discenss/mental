@@ -68,18 +68,23 @@ struct ContentText: View {
     /// Переопределение шрифта абзацев (кроме вопросов) — используется для
     /// визуально крупного «фокуса дня» (см. `ContentCard.emphasized`).
     var font: Font?
+    /// Расстояние между абзацами/пунктами; `nil` — прежнее (`spacing.s`).
+    var spacing: CGFloat?
+    /// Дополнительный интервал между строками внутри абзаца (для длинного чтения).
+    var lineSpacing: CGFloat = 0
 
     @Environment(\.theme) private var t
 
     var body: some View {
         let lines = ContentFormatter.parse(raw)
-        VStack(alignment: .leading, spacing: t.spacing.s) {
+        VStack(alignment: .leading, spacing: spacing ?? t.spacing.s) {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 switch line {
                 case .paragraph(let text):
                     Text(text)
                         .font(font ?? t.font.bodyReading)
                         .foregroundStyle(color ?? t.inkMuted)
+                        .lineSpacing(lineSpacing)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -87,6 +92,7 @@ struct ContentText: View {
                     Text(text)
                         .font(t.font.bodyEmphasized)
                         .foregroundStyle(t.ink)
+                        .lineSpacing(lineSpacing)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -100,6 +106,7 @@ struct ContentText: View {
                         Text(text)
                             .font(font ?? t.font.bodyReading)
                             .foregroundStyle(color ?? t.inkMuted)
+                            .lineSpacing(lineSpacing)
                             .fixedSize(horizontal: false, vertical: true)
                             // без этого отступа перенос строки упирается в самый край
                             // карточки и выглядит как обрыв слова, а не перенос.

@@ -9,6 +9,7 @@ struct PathView: View {
     let goToToday: () -> Void
 
     @StateObject private var vm = PathViewModel()
+    @State private var showRoutes = false
     @EnvironmentObject private var language: LanguageStore
     @Environment(\.theme) private var t
 
@@ -18,6 +19,7 @@ struct PathView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: t.spacing.xl) {
+                    VergePageTitle(title: "path.title")
                     if let error = vm.error {
                         ErrorBanner(error: error) { Task { await vm.load() } }
                     }
@@ -31,11 +33,15 @@ struct PathView: View {
                         insightsSection
                         achievementsSection
                     } else {
-                        EmptyStateCard(icon: "map",
-                                       title: "path.empty",
-                                       message: "path.emptyBody",
-                                       actionTitle: "today.chooseRoute",
-                                       action: goToToday)
+                        VStack(alignment: .leading, spacing: t.spacing.l) {
+                            WelcomeLandscape()
+                                .aspectRatio(2.1, contentMode: .fit)
+                                .clipShape(.rect(cornerRadius: t.corners.practice))
+                                .accessibilityHidden(true)
+                            Text("path.empty").font(t.font.displaySerif(28))
+                            Text("path.emptyBody").font(t.font.bodyReading).foregroundStyle(t.inkMuted)
+                            AccentButton(title: "today.chooseRoute", icon: "arrow.right") { showRoutes = true }
+                        }.foregroundStyle(t.ink)
                     }
                 }
                 .padding(t.spacing.xl)
@@ -43,6 +49,13 @@ struct PathView: View {
             .refreshable { await vm.load() }
         }
         .navigationTitle(Text("path.title"))
+        .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $showRoutes) {
+            OnboardingView(choosingRoute: true) {
+                showRoutes = false
+                goToToday()
+            }
+        }
         .task { await vm.load() }
     }
 
@@ -54,9 +67,12 @@ struct PathView: View {
         // мелкая подпись снизу.
         let currentTitle = status.weekTitles.first { $0.week == status.week }?.title
         return PageCard {
-            Text(status.name)
-                .font(t.font.displaySerif(20))
-                .foregroundStyle(t.ink)
+            HStack(spacing: 14) {
+                ProgramArtwork(code: status.module, size: 60)
+                Text(status.name)
+                    .font(t.font.displaySerif(22))
+                    .foregroundStyle(t.ink)
+            }
 
             if status.status == .active || status.status == .selfcheckDue {
                 VStack(alignment: .leading, spacing: 2) {
@@ -88,7 +104,7 @@ struct PathView: View {
     /// (пройдено/текущая/впереди), читается как карта пути, а не как ряд прямоугольников.
     private func weeksSection(_ status: EnrollmentStatusResponse) -> some View {
         VStack(alignment: .leading, spacing: t.spacing.m) {
-            LabelTag(text: L10n("path.weeks").text, color: t.inkMuted)
+            Text("path.weeks").font(t.font.displaySerif(23)).foregroundStyle(t.ink).accessibilityAddTraits(.isHeader)
 
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(1...max(status.totalWeeks, 1), id: \.self) { week in
@@ -149,7 +165,7 @@ struct PathView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(L10n("path.week").format(week))
                     .font(t.font.labelS)
-                    .foregroundStyle(weekState.isCurrent ? t.terracotta : t.inkDim)
+                    .foregroundStyle(weekState.isCurrent ? t.action : t.inkMuted)
                 Text(title?.isEmpty == false ? title! : L10n("path.weekPlaceholder").text)
                     .font(weekState.isCurrent ? t.font.bodyEmphasized : t.font.body)
                     .foregroundStyle(weekState.isUpcoming ? t.inkMuted : t.ink)
@@ -229,7 +245,7 @@ struct PathView: View {
     private var achievementsSection: some View {
         if !vm.finalProducts.isEmpty {
             VStack(alignment: .leading, spacing: t.spacing.m) {
-                LabelTag(text: L10n("path.achievements").text, color: t.amber)
+                Text("path.achievements").font(t.font.displaySerif(23)).foregroundStyle(t.ink).accessibilityAddTraits(.isHeader)
                 ForEach(vm.finalProducts) { product in
                     NavigationLink {
                         FinalProductView(product: product)
@@ -339,6 +355,7 @@ struct FinalProductView: View {
             }
         }
         .navigationTitle(Text(product.moduleName ?? "path.achievements"))
+        .toolbar(.visible, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
     }
 }
