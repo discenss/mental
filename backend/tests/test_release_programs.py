@@ -47,7 +47,7 @@ def _enroll(h: dict, code: str, mode: str = "normal") -> dict:
 
 
 def _enroll_v2(uid: int, code: str) -> int:
-    """Зачислить прямо на запись v2 (код = код программы) в режиме test — минуя реестр этапа 1."""
+    """Зачислить прямо на запись v2 (код = код программы) в режиме test — минуя реестр."""
     from app.services import progression
     with SessionLocal() as db:
         return progression.enroll(db, uid, code, mode="test").id
@@ -75,35 +75,39 @@ def test_registry_matches_content_files():
     live = [c for c, e in reg.items() if e["status"] == "live"]
     assert live == TEN
     with SessionLocal() as db:
-        # у каждой программы ровно одна запись отдаётся новым зачислениям: этап 1 — v1, у остальных v2
+        # у каждой программы ровно одна запись отдаётся новым зачислениям: с 2.0.1 все на v2
         for c in TEN:
             rows = db.execute(select(m.Module).where(m.Module.program_code == c)).scalars().all()
-            assert [r.code for r in rows if r.serves_new] == [V1_ROWS.get(c, c)], c
+            assert [r.code for r in rows if r.serves_new] == [c], c
         # по схеме код записи v2 = код программы; v1 — архивные *_V1
         for c, v1 in V1_ROWS.items():
             assert db.get(m.Module, c).schema_version == 2 and db.get(m.Module, v1).schema_version == 1
-        assert programs.serving_row(db, "ANX") == "ANX_V1"
+        assert programs.serving_row(db, "ANX") == "ANX"
         assert programs.serving_row(db, "BURN") == "BURN"
 
 
 # ── зачисление и версии ────────────────────────────────────────────────────────
 
-def test_enroll_stage1_new_user_gets_v1_for_old_three():
-    _, h = _user("rel-s1")
-    out = _enroll(h, "ANX")
-    assert out["module"] == "ANX" and _row(out["enrollment_id"]) == "ANX_V1"
+@pytest.mark.parametrize("code", V1_ROWS)
+def test_new_users_start_on_v2(code):
+    _, h = _user("rel-v2-" + code)
+    out = _enroll(h, code)
+    assert out["module"] == code and _row(out["enrollment_id"]) == code
     st = client.get(f"/api/v1/enrollments/{out['enrollment_id']}/status", headers=h).json()
-    assert st["module"] == "ANX" and st["schema"] == 1
+    assert st["module"] == code and st["schema"] == 2
 
 
 def test_stage2_switch_keeps_started_routes_on_their_version(monkeypatch):
+    reg = {**programs.registry()}
+    reg["ANX"] = {**reg["ANX"], "serves": "ANX_V1"}
+    monkeypatch.setattr(programs, "registry", lambda: reg)
+    with SessionLocal() as db:
+        programs.reconcile(db)
     _, h_old = _user("rel-old")
     old = _enroll(h_old, "ANX")
     assert _row(old["enrollment_id"]) == "ANX_V1"
 
-    reg = {**programs.registry()}
-    reg["ANX"] = {k: v for k, v in reg["ANX"].items() if k != "serves"}       # этап 2: строку serves убрали
-    monkeypatch.setattr(programs, "registry", lambda: reg)
+    del reg["ANX"]["serves"]
     with SessionLocal() as db:
         msgs = programs.reconcile(db)
     try:
@@ -135,7 +139,7 @@ def test_stage2_switch_keeps_started_routes_on_their_version(monkeypatch):
         with SessionLocal() as db:
             programs.reconcile(db)
     with SessionLocal() as db:
-        assert programs.serving_row(db, "ANX") == "ANX_V1"
+        assert programs.serving_row(db, "ANX") == "ANX"
 
 
 def test_reconcile_reports_missing_target(monkeypatch):
@@ -145,14 +149,14 @@ def test_reconcile_reports_missing_target(monkeypatch):
     with SessionLocal() as db:
         msgs = programs.reconcile(db)
         assert any(x.startswith("ERROR BOUND") for x in msgs)
-        assert programs.serving_row(db, "BOUND") == "BOUND_V1"    # флаги не тронуты
+        assert programs.serving_row(db, "BOUND") == "BOUND"    # флаги не тронуты
 
 
 # ── загрузчик ──────────────────────────────────────────────────────────────────
 
 def test_loader_refuses_to_flip_schema_under_started_routes(tmp_path):
     _, h = _user("rel-guard")
-    _enroll(h, "BOUND")                                      # этап 1 → запись BOUND_V1
+    _enroll(h, "BOUND_V1")
     data = yaml.safe_load((CONTENT / "modules" / "bound.yaml").read_text(encoding="utf-8"))
     data["module"]["code"] = "BOUND_V1"                      # v2-контент на запись с v1-маршрутами
     f = tmp_path / "bound_clash.yaml"
@@ -166,7 +170,7 @@ def test_loader_refuses_to_flip_schema_under_started_routes(tmp_path):
 
 def test_repeated_import_is_idempotent_and_keeps_progress():
     uid, h = _user("rel-reload")
-    eid = _enroll(h, "BOUND")["enrollment_id"]
+    eid = _enroll(h, "BOUND_V1")["enrollment_id"]
     client.post(f"/api/v1/enrollments/{eid}/close-day",
                 json={"task_status": "DONE", "reflection": ["а", "б", "в"]}, headers=h)
 
@@ -188,7 +192,7 @@ def test_repeated_import_is_idempotent_and_keeps_progress():
         e = db.get(m.Enrollment, eid)
         assert e.module_code == "BOUND_V1" and e.user_id == uid
         assert db.scalar(select(func.count()).select_from(m.JournalEntry).where(
-            m.JournalEntry.user_id == uid)) >= 0
+            m.JournalEntry.user_id == uid)) == 3
     r = client.get(f"/api/v1/enrollments/{eid}/status", headers=h)
     assert r.status_code == 200 and r.json()["module"] == "BOUND"
 

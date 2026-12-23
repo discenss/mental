@@ -1,6 +1,6 @@
 # Выгорание (BURN)
 
-- [Финальный файл](BURN-final.md)
-- [Утверждённый RELEASE от ноября 2026](../../releases/2026-11-23/VERGE_VYGORANIE_RELEASE_2026-11-19.md) — источник для разработки.
+[Текст в приложении, версия 2.0.1](../../releases/2026-12-23/VERGE_VYGORANIE_RELEASE_2026-12-23.md) · [YAML](../../../content/modules/burn.yaml)
 
-Статус: материалы утверждены; перенос в рабочий контент выполняется отдельно.
+- [Финальный файл](BURN-final.md)
+- [Утверждённый RELEASE от ноября 2026](../../releases/2026-11-23/VERGE_VYGORANIE_RELEASE_2026-11-19.md).

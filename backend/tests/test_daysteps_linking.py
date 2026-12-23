@@ -35,7 +35,7 @@ def _user(provider: str, pid: str, **kw) -> int:
     return r.json()["user_id"]
 
 
-def _enrolled(pid: str, module: str = "BOUND") -> tuple[int, int]:
+def _enrolled(pid: str, module: str = "BOUND_V1") -> tuple[int, int]:
     uid = _user("ios", pid)
     r = client.post("/api/v1/enroll", json={"module_code": module}, headers=_auth(uid))
     assert r.status_code == 200, r.text
