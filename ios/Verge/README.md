@@ -3,9 +3,6 @@
 SwiftUI-приложение под iOS 17+, работающее против бэкенда Mental (`~/dev/mental/backend`).
 Скелет и визуальный язык унаследованы от Rhythmos; предметная логика — Mental.
 
-> **Этот код ни разу не компилировался.** Он написан на Linux, где нет Xcode.
-> Ожидайте ошибок сборки при первом открытии — см. «Что проверить в первую очередь».
-
 ## Быстрый старт
 
 ```bash
@@ -28,6 +25,22 @@ uvicorn app.main:app --reload --port 8000
 Симулятор ходит на `127.0.0.1:8000` хоста. Для устройства замените
 `RIDGE_API_BASE_URL` в `Debug.xcconfig` на IP машины.
 
+## TestFlight Beta 1
+
+GitHub Actions архивирует iOS-приложение после каждого изменения `release/beta-1`. Архив без подписи служит для проверки сборки. Для загрузки в TestFlight нужен подписанный архив с `day.verge.app`.
+
+Из чистого checkout репозитория получите проверенный коммит `release/beta-1` и выполните команды из корня проекта. Для подписи настройте Team ID в `ios/Verge/Config/Local.xcconfig` по инструкции выше.
+
+```bash
+git fetch origin release/beta-1
+git switch --detach FETCH_HEAD
+cd ios/Verge
+xcodegen generate
+open Verge.xcodeproj
+```
+
+В Xcode выберите схему `Verge` и выполните **Product → Archive**. Схема архивирует приложение в конфигурации `Release` с bundle ID `day.verge.app`. Перед загрузкой через Organizer задайте следующий свободный номер сборки (`CURRENT_PROJECT_VERSION`) и сверьте коммит с успешным запуском [iOS Beta](https://github.com/discenss/mental/actions/workflows/ios-beta.yml).
+
 ## Структура
 
 ```
@@ -48,7 +61,7 @@ Tests/           unit-тесты на swift-testing
 
 ## Что проверить в первую очередь
 
-Код не проходил компилятор. Наиболее вероятные места ошибок:
+При локальной настройке проверьте следующие параметры.
 
 1. **`Localizable.xcstrings`** — Xcode может захотеть пересобрать каталог. Ключи с
    подстановкой записаны в форме SwiftUI (`"today.weekDay %lld %lld"`); если строка
