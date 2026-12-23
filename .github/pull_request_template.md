@@ -9,6 +9,7 @@ Closes #
 <!-- Шаги или команды. Для iOS — на каком симуляторе/устройстве. -->
 
 ## Чек-лист
+- [ ] База PR — `release/beta-1`. Для выпуска проверенного релиза или срочного исправления на проде база — `main`.
 - [ ] Заголовок PR в формате `type(scope): описание` (feat, fix, chore, docs, refactor, test; scope: backend, bot, ios, content, infra)
 - [ ] Тесты проходят / добавлены новые (`backend`: `pytest`, `scripts.verify_engines`)
 - [ ] Миграция Alembic добавлена, если менялись модели
