@@ -181,21 +181,42 @@ def test_close_day_is_idempotent():
 
 # ── дневной гейт считается по таймзоне пользователя ──────────────────────────
 
-def test_day_gate_uses_user_timezone():
+def _freeze_utc(monkeypatch, iso: str):
+    """Подменить «сейчас» в services.clock на фиксированный UTC-момент."""
+    from datetime import datetime as _dt
+    import pytz
+    from app.services import clock
+    fixed = pytz.utc.localize(_dt.fromisoformat(iso))
+
+    class _Frozen(_dt):
+        @classmethod
+        def now(cls, tz=None):
+            return fixed.astimezone(tz) if tz else fixed.replace(tzinfo=None)
+
+    monkeypatch.setattr(clock, "datetime", _Frozen)
+
+
+@pytest.mark.parametrize("utc_now, east, west", [
+    # UTC+14 и UTC−11 различаются на 25 часов: в 10:00–11:00 UTC даты расходятся на 2 дня —
+    # именно в это окно тест раньше падал (#44), потому что смотрел на реальные часы
+    ("2026-11-30T10:30:00", "2026-12-01", "2026-11-29"),
+    ("2026-11-30T12:00:00", "2026-12-01", "2026-11-30"),
+    ("2026-11-30T23:30:00", "2026-12-01", "2026-11-30"),
+])
+def test_day_gate_uses_user_timezone(monkeypatch, utc_now, east, west):
     """Гейт «один день в сутки» должен жить по часам пользователя, а не сервера."""
+    from datetime import date
     from app.services import clock
     from app.database import SessionLocal
     from app import models as m
 
-    uid = _user("ios", "tz-user", timezone="Pacific/Kiritimati")   # UTC+14
+    _freeze_utc(monkeypatch, utc_now)
+    uid = _user("ios", f"tz-user-{utc_now}", timezone="Pacific/Kiritimati")   # UTC+14
     with SessionLocal() as db:
         u = db.get(m.User, uid)
-        assert clock.today_for(u) == clock.today_for(u)             # детерминизм
-        # у пользователя на +14 и на -11 дата отличается хотя бы иногда; проверяем,
-        # что функция вообще СМОТРИТ на таймзону, а не игнорирует её
-        u2 = m.User(preferred_language="ru", timezone="Pacific/Midway")   # UTC-11
-        d_east, d_west = clock.today_for(u), clock.today_for(u2)
-        assert (d_east - d_west).days in (0, 1)
+        assert clock.today_for(u) == date.fromisoformat(east)
+        u2 = m.User(preferred_language="ru", timezone="Pacific/Midway")         # UTC−11
+        assert clock.today_for(u2) == date.fromisoformat(west)
         assert clock.today_for(None) is not None                    # фолбэк без падения
 
 
