@@ -1,0 +1,42 @@
+# PR должен быть привязан к задаче (#61). Обязательная проверка в ruleset «Protect main».
+#
+# pull_request_target — чтобы проверка работала и для PR из форков (там у обычного
+# pull_request токен только на чтение и комментарий не оставить). Код PR здесь НЕ
+# выполняется и не checkout-ится: скрипт берётся из base-ветки, читаются только
+# метаданные PR через API.
+name: issue-link
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Номер PR для повторной проверки
+        required: true
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: write
+
+concurrency:
+  group: issue-link-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+
+jobs:
+  issue-link:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}   # base, не код PR
+          sparse-checkout: .github/scripts
+      - uses: actions/github-script@v7
+        env:
+          PR: ${{ inputs.pr }}
+        with:
+          script: |
+            const check = require('./.github/scripts/issue-link.js');
+            await check({ github, context, core, prNumber: Number(process.env.PR) || undefined });

@@ -13,9 +13,9 @@
 
 1. **Задача** — каждая работа начинается с issue на борде [GitHub Project «Verge»](https://github.com/users/discenss/projects). Колонки: Backlog → Todo → In progress → In review → Done. Метки: область (`backend`, `bot`, `ios`, `content`, `infra`, `docs`) и приоритет (`P0`–`P3`; `P0` = блокер беты).
 2. **Ветка** от свежей `release/beta-1`: `feat/<кратко>`, `fix/<кратко>`, `chore/<кратко>`.
-3. **Коммиты и заголовок PR** — `type(scope): описание` (как в истории: `feat(backend): ...`, `fix(ios): ...`). Допустимые type: feat, fix, chore, docs, refactor, test, ci, perf.
-4. **Pull request** в `release/beta-1` с заполненным шаблоном; в описании `Closes #N`.
-5. **CI** должен быть зелёным: backend (pytest, миграции, `verify_engines`), bot, docker-сборка, поиск секретов, формат заголовка. Отдельный workflow `iOS Beta` проверяет, что PR в бету собирается.
+3. **Коммиты и заголовок PR** — `type(scope): описание (#N)`, например `fix(ios): сохранить черновик (#98)`. Допустимые type: feat, fix, chore, docs, refactor, test, ci, perf. Локальная проверка номера задачи: `git config core.hooksPath .githooks`.
+4. **Pull request** в `release/beta-1` с заполненным шаблоном; в описании `Closes #N` (или `Refs #N` для частичной работы) на **открытую задачу**. Это проверяет CI (`issue-link`); при ошибке автору приходит комментарий с инструкцией.
+5. **CI** должен быть зелёным: backend (pytest, миграции, `verify_engines`), bot, docker-сборка, поиск секретов, формат заголовка, привязка к задаче. Отдельный workflow `iOS Beta` проверяет, что PR в бету собирается. Чтобы блокировать merge без issue, настройте `issue-link` как обязательную проверку соответствующей защищённой ветки.
 6. **Ревью** — обязателен approve владельца (`@discenss`, см. CODEOWNERS). Новый коммит в PR сбрасывает approve; все обсуждения должны быть resolved.
 7. **Merge** — только squash, ветка удаляется автоматически. `main` и активная релизная ветка принимают изменения через PR.
 
