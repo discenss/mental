@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 BACKEND = Path(__file__).resolve().parents[1]
-RELEASES = BACKEND.parent / "materials" / "releases" / "2026-11-23"
+RELEASES = BACKEND.parent / "materials" / "releases" / "2026-12-23"
 
 pytestmark = pytest.mark.skipif(not RELEASES.exists(), reason="нет materials/releases")
 
