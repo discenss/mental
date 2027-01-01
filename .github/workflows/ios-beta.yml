@@ -35,7 +35,7 @@ jobs:
             | tee "$RUNNER_TEMP/verge-xcodebuild.log"
       - name: Upload archive
         if: github.event_name == 'push'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: verge-beta-1-${{ github.sha }}
           path: ${{ runner.temp }}/Verge.xcarchive
