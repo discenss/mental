@@ -5,7 +5,6 @@ import SwiftUI
 final class TodayViewModel: ObservableObject {
     @Published private(set) var day: DayResponse?
     @Published private(set) var enrollment: EnrollmentSummary?
-    @Published private(set) var modules: [ModuleSummary] = []
 
     @Published private(set) var isLoading = false
     /// Отдельный флаг: закрытие дня не должно гасить весь экран в спиннер.
@@ -20,12 +19,17 @@ final class TodayViewModel: ObservableObject {
 
     @Published var showWeekIntro = false
 
+    @Published private(set) var program: MapProgramLog?
+    @Published private(set) var canOfferStart = false
+    @Published private(set) var mapProblem: String?
+    private let mapFile: LifeMapFile?
     private let api: RidgeAPIProtocol
     /// Хранится, чтобы отменять на исчезновении экрана — в Rhythmos отмены не было вовсе.
     private var loadTask: Task<Void, Never>?
 
-    init(api: RidgeAPIProtocol = RidgeAPI.shared) {
+    init(api: RidgeAPIProtocol = RidgeAPI.shared, mapFile: LifeMapFile? = nil) {
         self.api = api
+        self.mapFile = mapFile ?? (api is RidgeAPI ? LifeMapFile.current : nil)
     }
 
     deinit { loadTask?.cancel() }
@@ -96,8 +100,37 @@ final class TodayViewModel: ObservableObject {
         }
     }
 
+    func refreshProgram() {
+        program = nil
+        canOfferStart = false
+        guard let mapFile, let enrollment, let day else { return }
+        do {
+            let book = try mapFile.update { book in
+                if day.isCompleted {
+                    book.finishStart(enrollment.id)
+                    book.programs?[enrollment.id]?.completed = true
+                } else if day.testKind == .entry || (day.isActive && day.session == .morning && day.doneToday != true) {
+                    book.captureStart(enrollment)
+                }
+                if day.isActive && (day.schema >= 2 || day.session == .evening || day.week != 1 ||
+                                    day.day != 1 || day.doneToday == true) {
+                    book.finishStart(enrollment.id)
+                }
+            }
+            if book.programs?[enrollment.id]?.code == enrollment.module {
+                program = book.programs?[enrollment.id]
+            }
+            canOfferStart = program?.startOffered == false && !book.hasStartingPoint &&
+                (day.testKind == .entry || (day.schema == 1 && day.week == 1 && day.day == 1 &&
+                   day.isActive && day.session == .morning && day.doneToday != true))
+        } catch {
+            mapProblem = "Не удалось открыть карту. Программу можно продолжить без неё."
+        }
+    }
+
     private func apply(_ response: DayResponse) {
         day = response
+        refreshProgram()
         // Вводный экран недели — один раз за неделю, а не при каждой загрузке дня 1
         // (бот отправляет это сообщением в чат, повтор там не мешает; шит — мешает).
         if response.day == 1, response.weekIntro?.introScreen?.isEmpty == false,
@@ -151,12 +184,13 @@ final class TodayViewModel: ObservableObject {
     /// Закрытие дня продвигает маршрут и **не идемпотентно** на бэкенде: два вызова
     /// раньше означали два дня. Бэкенд теперь возвращает `already_closed`, но защита
     /// от повторного нажатия нужна и здесь — не полагаемся на одну сторону.
-    func closeDay() async -> Bool {
+    func closeDay(includeInMap: Bool = false) async -> Bool {
         guard let eid, !isSubmitting else { return false }
         isSubmitting = true
         error = nil
         defer { isSubmitting = false }
         do {
+            let practice = includeInMap ? practiceForMap() : nil
             let result = try await api.closeDay(
                 eid: eid,
                 taskStatus: taskStatus,
@@ -170,6 +204,14 @@ final class TodayViewModel: ObservableObject {
                 // день уже закрывали — не ошибка, просто обновляем экран
                 await performLoad()
                 return true
+            }
+            if let practice {
+                do {
+                    guard let mapFile else { throw CocoaError(.fileNoSuchFile) }
+                    try mapFile.update { $0.addPractice(practice, consent: includeInMap) }
+                } catch {
+                    mapProblem = "День закрыт. Копию ответов не удалось сохранить в карте."
+                }
             }
             Haptics.success()
             resetAnswers()
@@ -185,30 +227,27 @@ final class TodayViewModel: ObservableObject {
         }
     }
 
+    var canAddPractice: Bool { mapFile != nil && practiceForMap() != nil }
+
+    private func practiceForMap() -> MapPractice? {
+        guard let enrollment, let week = day?.week, let number = day?.day else { return nil }
+        var lines: [MapPractice.Line] = []
+        if !taskAnswer.isBlank {
+            lines.append(.init(question: focusStep?.task?.text ?? "Задание", words: taskAnswer))
+        }
+        for (step, words) in zip(steps.filter { $0.kind == .freeText }, reflections) where !words.isBlank {
+            lines.append(.init(question: step.prompt ?? "Мои наблюдения", words: words))
+        }
+        guard !lines.isEmpty else { return nil }
+        return MapPractice(id: "\(enrollment.id)-\(week)-\(number)",
+            title: "\(enrollment.name) · Неделя \(week), день \(number)", date: .now, lines: lines)
+    }
+
     private func resetAnswers() {
         taskStatus = nil
         taskAnswer = ""
         quizAnswer = nil
         reflections = []
-    }
-
-    // MARK: - Выбор маршрута
-
-    func loadModules(language: String) async {
-        modules = (try? await api.modules(lang: language)) ?? []
-    }
-
-    func enroll(in code: String) async {
-        isSubmitting = true
-        defer { isSubmitting = false }
-        do {
-            _ = try await api.enroll(moduleCode: code)
-            await performLoad()
-        } catch let e as APIError {
-            error = e
-        } catch {
-            self.error = .server(status: 0, message: error.localizedDescription)
-        }
     }
 
     // MARK: - Заметка

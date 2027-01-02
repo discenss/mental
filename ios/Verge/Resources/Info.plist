@@ -30,6 +30,14 @@
 	<string>$(RIDGE_API_BASE_URL)</string>
 	<key>RIDGE_APNS_SANDBOX</key>
 	<string>$(RIDGE_APNS_SANDBOX)</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>cormorant-garamond-500.ttf</string>
+		<string>cormorant-garamond-600.ttf</string>
+		<string>manrope-400.ttf</string>
+		<string>manrope-500.ttf</string>
+		<string>manrope-600.ttf</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>

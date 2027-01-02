@@ -11,9 +11,21 @@ struct RidgeApp: App {
     @StateObject private var auth = AuthViewModel()
     @StateObject private var language = LanguageStore.shared
 
+    init() {
+        #if DEBUG
+        QABootstrap.apply()   // QA-вход по токену из launch-аргументов (#54), только Debug
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
-            RootView()
+            Group {
+                #if DEBUG && targetEnvironment(simulator)
+                if LifeMapPreview.requested { LifeMapPreview() } else { RootView() }
+                #else
+                RootView()
+                #endif
+            }
                 .environmentObject(auth)
                 .environmentObject(language)
                 .environment(\.theme, .warm)

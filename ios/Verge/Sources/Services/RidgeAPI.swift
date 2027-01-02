@@ -61,6 +61,7 @@ protocol RidgeAPIProtocol: Sendable {
     func signInWithApple(identityToken: String, language: String, timezone: String?) async throws -> AuthResponse
     func signInWithGoogle(idToken: String, language: String, timezone: String?) async throws -> AuthResponse
     func me() async throws -> MeResponse
+    func reminderSchedule() async throws -> ReminderSchedule
     func redeemLinkCode(_ code: String) async throws -> LinkResult
 
     // каталог и интейк
@@ -96,6 +97,10 @@ protocol RidgeAPIProtocol: Sendable {
     func journal(moduleCode: String?) async throws -> [JournalEntry]
     func addNote(_ text: String, moduleCode: String?) async throws
 
+    func mapAssistant() async throws -> MapAssistant
+    func reflect(_ turn: MapTurn) async throws -> MapReflection
+    func reviewMap(_ review: MapReviewRequest) async throws -> MapReviewResponse
+
     // прочее
     func askAI(question: String, context: String?) async throws -> AskAIResponse
     func resolveAudio(code: String, lang: String) async throws -> AudioResolve
@@ -119,18 +124,23 @@ actor RidgeAPI: RidgeAPIProtocol {
     static let shared = RidgeAPI()
 
     private let session: URLSession
+    private let mapSession: URLSession
     private let decoder = JSONDecoder()
     private let encoder = JSONEncoder()
 
-    /// Базовый URL из xcconfig (`RIDGE_API_BASE_URL`), с возможностью переопределить
-    /// в настройках — удобно на устройстве, когда бэкенд на машине разработчика.
+    /// В TestFlight адрес берём из подписанного приложения. Подмена адреса
+    /// локальным сервером нужна только при разработке и в тестах.
     nonisolated var baseURL: String {
+        #if DEBUG
         if let override = UserDefaults.standard.string(forKey: "ridge_base_url_override"),
            !override.isEmpty {
             return override.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         }
-        let fromConfig = Bundle.main.object(forInfoDictionaryKey: "RIDGE_API_BASE_URL") as? String
-        let value = (fromConfig?.isEmpty == false ? fromConfig! : "http://127.0.0.1:8000")
+        #endif
+        let value = Bundle.main.object(forInfoDictionaryKey: "RIDGE_API_BASE_URL") as? String ?? ""
+        #if DEBUG
+        if value.isEmpty { return "http://127.0.0.1:8000" }
+        #endif
         return value.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
     }
 
@@ -153,6 +163,7 @@ actor RidgeAPI: RidgeAPIProtocol {
     init(session: URLSession? = nil) {
         if let session {
             self.session = session
+            self.mapSession = session
         } else {
             // В Rhythmos использовался `URLSession.shared` с дефолтами: запрос мог висеть
             // 60 секунд, и экран всё это время оставался в загрузке.
@@ -163,13 +174,14 @@ actor RidgeAPI: RidgeAPIProtocol {
             config.timeoutIntervalForResource = 25
             config.waitsForConnectivity = false
             self.session = URLSession(configuration: config)
+            self.mapSession = privateMapSession()
         }
     }
 
     // MARK: - Авторизация
 
     func signInWithApple(identityToken: String, language: String = "ru",
-                         timezone: String? = TimeZone.current.identifier) async throws -> AuthResponse {
+                         timezone: String? = TimeZone.autoupdatingCurrent.identifier) async throws -> AuthResponse {
         let result: AuthResponse = try await post("/api/v1/auth/apple", json: [
             "identity_token": identityToken,
             "language": language,
@@ -180,7 +192,7 @@ actor RidgeAPI: RidgeAPIProtocol {
     }
 
     func signInWithGoogle(idToken: String, language: String = "ru",
-                          timezone: String? = TimeZone.current.identifier) async throws -> AuthResponse {
+                          timezone: String? = TimeZone.autoupdatingCurrent.identifier) async throws -> AuthResponse {
         let result: AuthResponse = try await post("/api/v1/auth/google", json: [
             "id_token": idToken,
             "language": language,
@@ -199,6 +211,10 @@ actor RidgeAPI: RidgeAPIProtocol {
         try await get("/api/v1/auth/me")
     }
 
+    func reminderSchedule() async throws -> ReminderSchedule {
+        try await post("/api/v1/users/settings", json: [:])
+    }
+
     func redeemLinkCode(_ code: String) async throws -> LinkResult {
         try await post("/api/v1/auth/link", json: ["code": code])
     }
@@ -210,7 +226,25 @@ actor RidgeAPI: RidgeAPIProtocol {
     // и читают `User.preferred_language`. Поэтому язык надо и передавать, и сохранять.
 
     func modules(lang: String = "ru") async throws -> [ModuleSummary] {
-        try await get("/api/v1/modules?lang=\(lang)")
+        let path = "/api/v1/modules?lang=\(lang)"
+        #if DEBUG && targetEnvironment(simulator)
+        // A paired preview can read the public catalogue while accounts, enrolment
+        // and answers stay on localhost. Never reuse a request containing a JWT.
+        if let web = Bundle.main.object(forInfoDictionaryKey: "VERGE_PREVIEW_CATALOG") as? String,
+           let url = URL(string: web + path), url.scheme == "https",
+           let local = URL(string: baseURL), local.host == "127.0.0.1" {
+            let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5)
+            do {
+                let (data, response) = try await mapSession.data(for: request)
+                if (response as? HTTPURLResponse)?.statusCode == 200 {
+                    return try decoder.decode([ModuleSummary].self, from: data)
+                }
+            } catch { try Task.checkCancellation() }
+        }
+        #endif
+        var request = try makeRequest(path, method: "GET", auth: false)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        return try await execute(request)
     }
 
     func intake(lang: String = "ru") async throws -> IntakeResponse {
@@ -327,6 +361,54 @@ actor RidgeAPI: RidgeAPIProtocol {
         let _: EmptyResponse = try await post("/api/v1/journal", json: body)
     }
 
+    // MARK: - Зеркало
+
+    func mirrorQuestion(_ round: MirrorRound, provider: String) async throws -> MirrorQuestion {
+        guard isAuthenticated, ["openai", "anthropic"].contains(provider) else {
+            throw APIError.forbidden("")
+        }
+        var request = try makeRequest("/api/v1/zerkalo/question", method: "POST")
+        request.timeoutInterval = 13
+        request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
+        request.httpBody = try encoder.encode(MirrorRequest(consent: true, provider: provider, round: round))
+        return try await execute(request)
+    }
+
+    func mapAssistant() async throws -> MapAssistant {
+        #if DEBUG && targetEnvironment(simulator)
+        if LocalMapTransport.enabled { return try await LocalMapTransport.call("assistant") }
+        #endif
+        return try await get("/api/v1/life-map/assistant")
+    }
+
+    func reviewMap(_ review: MapReviewRequest) async throws -> MapReviewResponse {
+        guard review.consent else { throw APIError.forbidden("") }
+        #if DEBUG && targetEnvironment(simulator)
+        if review.provider == "local" {
+            return try await LocalMapTransport.call("review", body: encoder.encode(review))
+        }
+        #endif
+        var request = try makeRequest("/api/v1/life-map/review", method: "POST")
+        request.timeoutInterval = 90
+        request.httpBody = try encoder.encode(review)
+        request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
+        return try await execute(request)
+    }
+
+    func reflect(_ turn: MapTurn) async throws -> MapReflection {
+        guard turn.consent else { throw APIError.forbidden("") }
+        #if DEBUG && targetEnvironment(simulator)
+        if turn.provider == "local" {
+            return try await LocalMapTransport.call("reflect", body: encoder.encode(turn))
+        }
+        #endif
+        var request = try makeRequest("/api/v1/life-map/reflect", method: "POST")
+        request.timeoutInterval = 35
+        request.httpBody = try encoder.encode(turn)
+        request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
+        return try await execute(request)
+    }
+
     // MARK: - Прочее
 
     func askAI(question: String, context: String?) async throws -> AskAIResponse {
@@ -421,7 +503,9 @@ actor RidgeAPI: RidgeAPIProtocol {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: request)
+            let privatePath = request.url?.path ?? ""
+            let transport = privatePath.hasPrefix("/api/v1/life-map/") || privatePath == "/api/v1/zerkalo/question" ? mapSession : session
+            (data, response) = try await transport.data(for: request)
         } catch let error as URLError {
             // сеть отделена от авторизации: офлайн не должен выглядеть как разлогин
             switch error.code {

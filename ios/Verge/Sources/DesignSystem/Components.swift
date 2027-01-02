@@ -2,14 +2,24 @@ import SwiftUI
 
 // MARK: - AccentButton
 
-/// Основная кнопка: во всю ширину, минимум 48pt по высоте.
+/// Основная кнопка: во всю ширину, минимум 50pt по высоте; при крупном тексте подпись
+/// переносится, и кнопка растёт. Заливка — `action` (глубокая терракота) с очень мягким
+/// перепадом светлоты; текст — `onAction` (в тёмной теме он тёмный).
 struct AccentButton: View {
     let title: LocalizedStringKey
     var isLoading = false
     var isDisabled = false
+    /// SF Symbol справа от подписи (например, `arrow.right`).
+    var icon: String? = nil
     let action: () -> Void
 
     @Environment(\.theme) private var t
+
+    private var fill: AnyShapeStyle {
+        if isDisabled { return AnyShapeStyle(t.inkWhisper.opacity(0.5)) }
+        return AnyShapeStyle(LinearGradient(colors: [t.actionLift, t.action],
+                                            startPoint: .topLeading, endPoint: .bottomTrailing))
+    }
 
     var body: some View {
         Button {
@@ -18,16 +28,27 @@ struct AccentButton: View {
         } label: {
             Group {
                 if isLoading {
-                    ProgressView().tint(.white)
+                    ProgressView().tint(t.onAction)
                 } else {
-                    Text(title)
-                        .font(t.font.bodyEmphasized)
-                        .foregroundStyle(isDisabled ? t.inkDim : .white)
+                    HStack(spacing: t.spacing.s) {
+                        Text(title)
+                            .font(t.font.buttonLabel)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let icon {
+                            Image(systemName: icon)
+                                .font(.system(size: 15, weight: .semibold))
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .foregroundStyle(isDisabled ? t.inkDim : t.onAction)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 48)
+            .padding(.horizontal, t.spacing.l)
+            .padding(.vertical, t.spacing.m)
+            .frame(maxWidth: .infinity, minHeight: 50)
         }
-        .background(isDisabled ? t.inkWhisper.opacity(0.5) : t.terracotta)
+        .background(fill)
         .clipShape(RoundedRectangle(cornerRadius: t.corners.button))
         .disabled(isDisabled || isLoading)
         .accessibilityLabel(title)
@@ -38,12 +59,33 @@ struct AccentButton: View {
 
 // MARK: - GhostButton
 
+/// Вид вторичной кнопки.
+enum GhostStyle {
+    /// Контур цвета действия (прежний вид).
+    case outlined
+    /// Светлая поверхность и тонкая граница, текст цвета действия.
+    case quiet
+    /// Без контура и заливки, приглушённый текст — самое тихое действие.
+    case plain
+}
+
 struct GhostButton: View {
     let title: LocalizedStringKey
     var icon: String?
+    var style: GhostStyle = .outlined
     let action: () -> Void
 
     @Environment(\.theme) private var t
+
+    private var foreground: Color { style == .plain ? t.inkMuted : t.action }
+
+    private var borderColor: Color {
+        switch style {
+        case .outlined: return t.action
+        case .quiet:    return t.border
+        case .plain:    return .clear
+        }
+    }
 
     var body: some View {
         Button {
@@ -52,16 +94,26 @@ struct GhostButton: View {
         } label: {
             HStack(spacing: t.spacing.s) {
                 if let icon {
-                    Image(systemName: icon).font(.system(size: 15))
+                    Image(systemName: icon)
+                        .font(.system(size: 15))
+                        .accessibilityHidden(true)
                 }
-                Text(title).font(t.font.body)
+                Text(title)
+                    .font(t.font.body)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .foregroundStyle(t.terracotta)
-            .frame(maxWidth: .infinity, minHeight: 48)
+            .foregroundStyle(foreground)
+            .padding(.horizontal, t.spacing.m)
+            .padding(.vertical, t.spacing.s + 2)
+            .frame(maxWidth: .infinity, minHeight: style == .plain ? 44 : 48)
+            .background(style == .quiet ? t.surface : Color.clear)
+            .clipShape(RoundedRectangle(cornerRadius: t.corners.button))
             .overlay(
                 RoundedRectangle(cornerRadius: t.corners.button)
-                    .strokeBorder(t.terracotta, lineWidth: 1)
+                    .strokeBorder(borderColor, lineWidth: style == .outlined ? 1 : 0.5)
             )
+            .contentShape(RoundedRectangle(cornerRadius: t.corners.button))
         }
         .accessibilityLabel(title)
         .accessibilityAddTraits(.isButton)
@@ -321,7 +373,7 @@ struct ErrorBanner: View {
                 Button(action: retry) {
                     Text("common.retry").font(t.font.caption)
                 }
-                .foregroundStyle(t.terracotta)
+                .foregroundStyle(t.action)
             }
         }
         .padding(t.spacing.m)

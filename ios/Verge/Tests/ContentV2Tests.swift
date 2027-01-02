@@ -142,20 +142,15 @@ struct ContentV2ViewModelTests {
         #expect(mock.lastCloseDayReflection == ["", "ответ на второй", ""])
     }
 
-    @Test("Тест программы: вступление + страница на вопрос, пропуски допустимы")
+    @Test("Переход без обязательной анкеты сохраняет банк вопросов и не передаёт оценки")
     func programTestFlow() async {
         let mock = MockAPI()
         let vm = ProgramTestViewModel(eid: 1, api: mock)
         await vm.load()
-        #expect(vm.totalPages == 3)
-        #expect(vm.question == nil)                    // страница 0 — вступление
-        vm.next()
-        #expect(vm.question?.id == "T1")
-        vm.answers["T1"] = 3
-        vm.next()                                      // T2 пропускаем
-        #expect(vm.isLastPage)
+        #expect(vm.test?.questions.map(\.id) == ["T1", "T2"])
+        #expect(mock.lastProgramTestAnswers == nil)
         await vm.submit()
         #expect(vm.finished == .entry)
-        #expect(mock.lastProgramTestAnswers == ["T1": 3])
+        #expect(mock.lastProgramTestAnswers == [:])
     }
 }

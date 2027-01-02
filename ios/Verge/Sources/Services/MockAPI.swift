@@ -14,6 +14,8 @@ final class MockAPI: RidgeAPIProtocol, @unchecked Sendable {
     var journalResult: [JournalEntry] = []
     var errorToThrow: APIError?
     var closeDayResult: CloseDayResponse?
+    var schedule = ReminderSchedule(morning: .init(hour: 10, minute: 0), afternoon: .init(hour: 14, minute: 0),
+                                    evening: .init(hour: 20, minute: 0), timezone: "Europe/Kyiv")
 
     // счётчики вызовов — чтобы проверять, что экран не дёргает бэкенд лишний раз
     private(set) var closeDayCallCount = 0
@@ -27,6 +29,31 @@ final class MockAPI: RidgeAPIProtocol, @unchecked Sendable {
 
     private func checkError() throws {
         if let errorToThrow { throw errorToThrow }
+    }
+
+    private(set) var reviews: [MapReviewRequest] = []
+    var replyToReview: ((MapReviewRequest) -> MapReviewResponse)?
+    func reviewMap(_ review: MapReviewRequest) async throws -> MapReviewResponse {
+        try checkError()
+        guard review.consent, review.provider == mapProvider, let replyToReview else { throw APIError.offline }
+        reviews.append(review)
+        return replyToReview(review)
+    }
+
+    var mapProvider: String?
+    private(set) var mapTurns: [MapTurn] = []
+    var mapReply: ((MapTurn) -> MapReflection)?
+
+    func mapAssistant() async throws -> MapAssistant {
+        try checkError()
+        return MapAssistant(provider: mapProvider)
+    }
+
+    func reflect(_ turn: MapTurn) async throws -> MapReflection {
+        try checkError()
+        guard turn.consent, turn.provider == mapProvider, let mapReply else { throw APIError.offline }
+        mapTurns.append(turn)
+        return mapReply(turn)
     }
 
     // MARK: - Авторизация
@@ -47,7 +74,7 @@ final class MockAPI: RidgeAPIProtocol, @unchecked Sendable {
 
     func me() async throws -> MeResponse {
         try checkError()
-        return MeResponse(userId: 1, language: "ru", timezone: "Europe/Riga",
+        return MeResponse(userId: 1, language: "ru", timezone: schedule.timezone,
                           providers: ["ios"])
     }
 
@@ -206,10 +233,19 @@ final class MockAPI: RidgeAPIProtocol, @unchecked Sendable {
         lastPracticeLog = (kind, code)
     }
 
+    func reminderSchedule() async throws -> ReminderSchedule {
+        try checkError()
+        return schedule
+    }
+
     func updateSettings(slot: String?, hour: Int?, minute: Int?,
                         timezone: String?, language: String?) async throws {
         try checkError()
         updateSettingsCallCount += 1
+        if let timezone { schedule.timezone = timezone }
+        if let slot, let part = ReminderSchedule.Slot(rawValue: slot), let hour, let minute {
+            schedule[part] = .init(hour: hour, minute: minute)
+        }
     }
 
     func registerDevice(token: String, sandbox: Bool, language: String?) async throws {
@@ -263,7 +299,7 @@ final class MockAPI: RidgeAPIProtocol, @unchecked Sendable {
     static let morningDayV2JSON = #"""
     {"status":"active","schema":2,"done_today":false,"session":"morning","week":1,"day":2,
      "day_title":"Как у меня проявляется тревога","steps":[
-      {"kind":"info","role":"block","block_kind":"week_start","title":"Что будет на этой неделе","body":"Знакомимся с тревогой."},
+      {"kind":"info","role":"block","block_kind":"week_start","at":"week_start","title":"Что будет на этой неделе","body":"Знакомимся с тревогой."},
       {"kind":"focustask","role":"morning","focus":"Замечаем, что повторяется.","asks_status":false,
        "task":{"text":null,"subtasks":["Вспомните два случая.","Сравните их."],
                "steps":[{"title":"Вспомните два случая тревоги","text":"Для каждого коротко напишите."},
