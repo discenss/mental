@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 
 import pytest
 import yaml
@@ -107,6 +108,41 @@ def test_reload_is_idempotent_and_text_edit_needs_no_migration(tmp_path):
         assert next(d for d in w1.days if d.day_n == 1).focus == "Новый фокус"
         assert db.execute(select(m.SelfcheckQuestion).join(m.ModuleWeek)
                           .where(m.ModuleWeek.module_code == "TESTV2B")).scalars().all().__len__() == 25
+
+
+def test_v2_recording_is_available_only_for_matching_script_and_file(tmp_path):
+    modules = tmp_path / "modules"
+    modules.mkdir()
+    audio_dir = tmp_path / "audio"
+    audio_dir.mkdir()
+    data = sample("TESTAUDIO")
+    entry = data["audio_map"][0]
+    code = entry["code"]
+    filename = f"{code}.mp3"
+    audio = audio_dir / filename
+    mp3_fixture = b"audio fixture"
+    spec = {
+        "file": filename, "mime": "audio/mpeg", "duration_sec": 30,
+        "size_bytes": len(mp3_fixture),
+        "script_sha256": hashlib.sha256(entry["script"].encode("utf-8")).hexdigest(),
+    }
+    (tmp_path / "audio_recordings.yaml").write_text(yaml.safe_dump({code: spec}))
+
+    def load_variants():
+        _load(modules, data)
+        with SessionLocal() as db:
+            asset = db.scalar(select(m.AudioAsset).where(m.AudioAsset.code == code))
+            assert asset.script == entry["script"]
+            return [(v.language, v.storage_key, v.mime, v.duration_sec, v.size_bytes) for v in asset.variants]
+
+    assert load_variants() == []
+    audio.write_bytes(mp3_fixture)
+    assert load_variants() == [("ru", filename, "audio/mpeg", 30, len(mp3_fixture))]
+    audio.write_bytes(b"truncated")
+    assert load_variants() == []
+    audio.write_bytes(mp3_fixture)
+    entry["script"] += " Новый текст."
+    assert load_variants() == []
 
 
 def test_invalid_v2_is_rejected(tmp_path):

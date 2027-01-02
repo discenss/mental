@@ -6,6 +6,8 @@ YAML со `schema: 2` (стандарт VERGE 2.0) проверяется и г�
 """
 from __future__ import annotations
 
+import hashlib
+import logging
 from pathlib import Path
 
 import yaml
@@ -14,6 +16,8 @@ from sqlalchemy.orm import Session
 
 from app import models as m
 from app import content_v2
+
+logger = logging.getLogger(__name__)
 
 
 # ── валидация модуля (норматив §6/§20) ───────────────────────────────────────
@@ -87,6 +91,45 @@ def _audio_variant_specs(a: dict):
                          "duration_sec": spec.get("duration_sec"), "size_bytes": spec.get("size_bytes")}
 
 
+def _attach_audio_recordings(data: dict, content_dir: Path) -> None:
+    """Добавляет готовые записи к сценариям v2 при загрузке контента."""
+    manifest = content_dir / "audio_recordings.yaml"
+    if not manifest.is_file():
+        return
+    recordings = yaml.safe_load(manifest.read_text(encoding="utf-8")) or {}
+    if not isinstance(recordings, dict):
+        raise ValueError("audio_recordings.yaml должен содержать записи по кодам практик")
+
+    for entry in data.get("audio_map", []):
+        code = entry.get("code")
+        if code not in recordings or any(lang == "ru" for lang, _ in _audio_variant_specs(entry)):
+            continue
+        spec = recordings[code]
+        filename = f"{code}.mp3"
+        script = entry.get("script") or ""
+        if (
+            not isinstance(spec, dict)
+            or spec.get("file") != filename
+            or spec.get("mime") != "audio/mpeg"
+            or type(spec.get("duration_sec")) is not int or spec["duration_sec"] <= 0
+            or type(spec.get("size_bytes")) is not int or spec["size_bytes"] <= 0
+        ):
+            logger.warning("%s: неверные метаданные записи", code)
+            continue
+        if not script or hashlib.sha256(script.encode("utf-8")).hexdigest() != spec.get("script_sha256"):
+            logger.warning("%s: запись не соответствует сценарию", code)
+            continue
+        audio_file = content_dir / "audio" / filename
+        if not audio_file.is_file() or audio_file.stat().st_size != spec["size_bytes"]:
+            logger.warning("%s: файл записи отсутствует или отличается по размеру", code)
+            continue
+        variants = dict(entry.get("files") or {})
+        variants["ru"] = {
+            key: spec[key] for key in ("file", "mime", "duration_sec", "size_bytes")
+        }
+        entry["files"] = variants
+
+
 def _text_variant_specs(t: dict):
     """Из записи text_map достаёт (язык, текст) на каждый язык — зеркало
     _audio_variant_specs, но без файлов: текст лежит прямо в YAML (`text:`), как и
@@ -105,7 +148,8 @@ class ContentConflict(ValueError):
 
 
 def load_module(db: Session, yaml_path: str | Path, *, validate: bool = True) -> str:
-    data = yaml.safe_load(Path(yaml_path).read_text())
+    yaml_path = Path(yaml_path)
+    data = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
     mod = data["module"]
     code = mod["code"]
     program = mod.get("program") or code        # канонический код программы (см. app/programs.py)
@@ -114,6 +158,8 @@ def load_module(db: Session, yaml_path: str | Path, *, validate: bool = True) ->
         issues = check_module(data)
         if issues:
             raise ValueError(f"Модуль {code} не прошёл валидацию:\n  - " + "\n  - ".join(issues))
+    if content_v2.is_v2(data) and yaml_path.parent.name == "modules":
+        _attach_audio_recordings(data, yaml_path.parent.parent)
 
     # Идемпотентная перезагрузка: НЕ удаляем сам Module — на него ссылаются enrollments
     # (реальный прогресс пользователей) и intake_directions, и Postgres строго проверяет

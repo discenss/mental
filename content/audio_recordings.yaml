@@ -1,0 +1,421 @@
+# Озвучка практик VERGE 2.0 (#107). MP3 выкладываются в content/audio/ отдельно.
+AUDIO_ANX_W1:
+  file: AUDIO_ANX_W1.mp3
+  mime: audio/mpeg
+  duration_sec: 717
+  size_bytes: 17198323
+  sha256: ed0eda3e8e97818873751e9146e27da328d34267d2c30546484b8eccbbfd59da
+  script_sha256: 49efd8f0dbcd6dfa6ab8b5aec36633d3924acf7c33db31c98e4576557b563945
+AUDIO_ANX_W2:
+  file: AUDIO_ANX_W2.mp3
+  mime: audio/mpeg
+  duration_sec: 658
+  size_bytes: 15799798
+  sha256: 2575af29433a98d389e0aa183ae7f0a7eb811b4d00bb71e63be84648ba06c23b
+  script_sha256: 2682924992e602742542e02ec666fc0d40d9f71179f1936128f5e1652fb08f69
+AUDIO_ANX_W3:
+  file: AUDIO_ANX_W3.mp3
+  mime: audio/mpeg
+  duration_sec: 638
+  size_bytes: 15318876
+  sha256: 41822a6220ede365b259e8cdd8695a66eea98bc4922e73376251c4012db3ba10
+  script_sha256: 47c5a815dbbf86dc64c47038755dc731601d494a97d40a349f25ccedcd359e25
+AUDIO_ANX_W4:
+  file: AUDIO_ANX_W4.mp3
+  mime: audio/mpeg
+  duration_sec: 630
+  size_bytes: 15112057
+  sha256: 9ab95e7ec9800e7a879dc0fb4ed6cc8515f4a1eb28342645db1004464af73fef
+  script_sha256: ee925ba7d9f4cff570fe5c57e5496baa75691047b951db25bdffa6cb1cdd9cd0
+AUDIO_ANX_W5:
+  file: AUDIO_ANX_W5.mp3
+  mime: audio/mpeg
+  duration_sec: 622
+  size_bytes: 14933497
+  sha256: 8d59f5c1d3893347b62863addea93342c7f04cbbabc9e63c819965061fa72388
+  script_sha256: 9dfee16dfdac09f6b3911905bbdd21c25ec47d2499f89214c61e491de6fdb2c8
+AUDIO_ANX_W6:
+  file: AUDIO_ANX_W6.mp3
+  mime: audio/mpeg
+  duration_sec: 711
+  size_bytes: 17065849
+  sha256: 9410e5a2c7daf31d087cc6d76a008239db761df65dca8a60dec30aac007acd2e
+  script_sha256: d537a794a9fc600e553f0c3772f2119fe19841c06ebd8da61f79c8f8cf350f28
+AUDIO_BOUND_W1:
+  file: AUDIO_BOUND_W1.mp3
+  mime: audio/mpeg
+  duration_sec: 894
+  size_bytes: 21468797
+  sha256: 8b5cc67d93fad213681079eafce607578c224f6102d9805c8c109fb22e60b4ef
+  script_sha256: 152b4c027770081c983474c861ac9653e5c0b68e95c8743d3448d842abfc3e5d
+AUDIO_BOUND_W2:
+  file: AUDIO_BOUND_W2.mp3
+  mime: audio/mpeg
+  duration_sec: 909
+  size_bytes: 21819025
+  sha256: 459523caae58e92739a0872b21bb55f0cf842ced804bf7ce31d1e116e8ec0118
+  script_sha256: b3bf4ead1d55202985a5f3e7f8d5b355cea9c25a63e39201fb0b03be01425d67
+AUDIO_BOUND_W3:
+  file: AUDIO_BOUND_W3.mp3
+  mime: audio/mpeg
+  duration_sec: 887
+  size_bytes: 21281033
+  sha256: f74abfdbc9f17c555c10a99df5fa9fe495c2699f705bc825196562342e61c7c8
+  script_sha256: e21829f0dece93879359c2610c70b8b75642f679c53fc533abef971c85224275
+AUDIO_BOUND_W4:
+  file: AUDIO_BOUND_W4.mp3
+  mime: audio/mpeg
+  duration_sec: 880
+  size_bytes: 21124923
+  sha256: f73fe42ff6ddee2ac7a7ba3cea7a270899277a3647e42d96d2f8a32c4a948855
+  script_sha256: bfb633151216cab06832df5b9f52fb8b9f41aef2d28123ed23a7dd579e12b67e
+AUDIO_BOUND_W5:
+  file: AUDIO_BOUND_W5.mp3
+  mime: audio/mpeg
+  duration_sec: 939
+  size_bytes: 22534401
+  sha256: 96295ef53290cf433ca73a2ccdc968f5954005e5216ca43b70027c3f39d1f253
+  script_sha256: d85f3a8f017b6856b17a6258c58be097bbf0ee288679865f8a27c0f0dfdb566f
+AUDIO_BOUND_W6:
+  file: AUDIO_BOUND_W6.mp3
+  mime: audio/mpeg
+  duration_sec: 1099
+  size_bytes: 26368261
+  sha256: 6c359e0ec59c687bdfd39bfc493ac80e72e1a47a87e8066eb97f1f92f73c52ae
+  script_sha256: 03309280db19e3d6a377e10e6572979ed424c861f19200f9b097290b88b59f4c
+AUDIO_BURN_W1:
+  file: AUDIO_BURN_W1.mp3
+  mime: audio/mpeg
+  duration_sec: 663
+  size_bytes: 15904080
+  sha256: 26689804dafb2a5add041d7446e6123d09fc607e69d5f846d60cb02d99738185
+  script_sha256: 09e7a387c685a9c35dd29a59b3830163ba10aebf868061aff7255d7941e14945
+AUDIO_BURN_W2:
+  file: AUDIO_BURN_W2.mp3
+  mime: audio/mpeg
+  duration_sec: 565
+  size_bytes: 13562612
+  sha256: 8b151400ad2b0835499daacbcd352c04235e030248f89c23f508b753e3ce148e
+  script_sha256: 082cc2fad877af8ccbe106adc8b18b4a6382ddeee212b2d69f615188c644113f
+AUDIO_BURN_W3:
+  file: AUDIO_BURN_W3.mp3
+  mime: audio/mpeg
+  duration_sec: 593
+  size_bytes: 14233093
+  sha256: f22a02018165032c329fd31e7b2d12756e58eb4b183645debc3931d9b986e142
+  script_sha256: 5b4a6cbabe4b671c1c9ad88d3a8ae44c1d1b33839287b8866631c33821c0fa19
+AUDIO_BURN_W4:
+  file: AUDIO_BURN_W4.mp3
+  mime: audio/mpeg
+  duration_sec: 550
+  size_bytes: 13198602
+  sha256: edb41a0634377da6b0afba1beb4724bf07f48b1fd23fe9e6fa6351deed87ad1d
+  script_sha256: 2f7ab70abf47f410e96f233ccb1f053e48d0f832ecc658e96d48a9981d4c3a3c
+AUDIO_BURN_W5:
+  file: AUDIO_BURN_W5.mp3
+  mime: audio/mpeg
+  duration_sec: 634
+  size_bytes: 15210564
+  sha256: 69581830a63a654966cd6bbe6081aa344b97fad2d54a6ca795096cf36ca93ac4
+  script_sha256: 921956399b9ca10606f5b839e8701c1e44ba13603e0a7634253583be9024eab3
+AUDIO_BURN_W6:
+  file: AUDIO_BURN_W6.mp3
+  mime: audio/mpeg
+  duration_sec: 569
+  size_bytes: 13659950
+  sha256: 69735dd253fc343f2b16b2645cf778631009f64d4a328fab7c1b467b21ab26ff
+  script_sha256: 63e3a8640fbe9a60c76ecc4c6e5f34aabbd535740e5764d91a949f9df54f4abc
+AUDIO_LIFE_W1:
+  file: AUDIO_LIFE_W1.mp3
+  mime: audio/mpeg
+  duration_sec: 902
+  size_bytes: 21660616
+  sha256: a146d41e7383dc6c56579b23b3ae879b0d5db0de096f1d5ed9c3313c4d99123f
+  script_sha256: 8303750e1d8360318f51b85303c1c04ef8f8221ee8f77fb50b41d29517fbdc9c
+AUDIO_LIFE_W2:
+  file: AUDIO_LIFE_W2.mp3
+  mime: audio/mpeg
+  duration_sec: 794
+  size_bytes: 19067510
+  sha256: 39043f716221df390a2358925cced8c197bdfefb5d1db3e2841342df5de08af7
+  script_sha256: f81de5e80eb602c3441a99498c9030cbb3fdacf9519a993ee46e1f201c1ac261
+AUDIO_LIFE_W3:
+  file: AUDIO_LIFE_W3.mp3
+  mime: audio/mpeg
+  duration_sec: 810
+  size_bytes: 19437284
+  sha256: 622c1008790cdb4d55bf3678c4498596a544f3e8ab4467965ee263a26b624266
+  script_sha256: 32814634fd3487fc4d9e378308f788baed3ae35486cbb608ae0b9f2a14d4c362
+AUDIO_LIFE_W4:
+  file: AUDIO_LIFE_W4.mp3
+  mime: audio/mpeg
+  duration_sec: 847
+  size_bytes: 20324929
+  sha256: 10142cc8ba73a18bdf9f6f5bf6a2e98aecd0970ba7c7c2c27fe1a098674074ca
+  script_sha256: 1319e402117cff073edea57784bdb7d62510da70f74de22dd7525a03cd4b52d2
+AUDIO_LIFE_W5:
+  file: AUDIO_LIFE_W5.mp3
+  mime: audio/mpeg
+  duration_sec: 892
+  size_bytes: 21417017
+  sha256: 75c3b4814e5bfaaa7dc6047581c31d1e958adbd63f57d34711e73c3832706697
+  script_sha256: 71f5a1a99583ffd8408915fefa4bfe7a78941256f5c6d28c84cc66b0d6838e42
+AUDIO_LIFE_W6:
+  file: AUDIO_LIFE_W6.mp3
+  mime: audio/mpeg
+  duration_sec: 894
+  size_bytes: 21450376
+  sha256: d0c1b89f2920e09efc139d42648a06238fcff53002b4c0026a2a086650726277
+  script_sha256: 16036eb2c0568fdac0dfabaf262725834cad25b972d1962e3a5c9156d1dd4e64
+AUDIO_PARA_W1:
+  file: AUDIO_PARA_W1.mp3
+  mime: audio/mpeg
+  duration_sec: 715
+  size_bytes: 17151669
+  sha256: e2435b65ead8f66b78b4cf5a93b7a1d038856ed034ae9a0336358211035ebc41
+  script_sha256: 9c88978855700afff884633e2a3b15b9048da5eacd9789a568adc468832bd03e
+AUDIO_PARA_W2:
+  file: AUDIO_PARA_W2.mp3
+  mime: audio/mpeg
+  duration_sec: 696
+  size_bytes: 16716215
+  sha256: cb81584a9fddce1b9d81bdca8aecc971fbdb99cd5bd0f1a189f8bbe5a44923f6
+  script_sha256: fa6939e24b6a97274292f11923296c31c87a9136e87a84e9d5d90c03821a78d6
+AUDIO_PARA_W3:
+  file: AUDIO_PARA_W3.mp3
+  mime: audio/mpeg
+  duration_sec: 675
+  size_bytes: 16210495
+  sha256: 432040764b0cc89ff85ebd2d877a2483258d0b891cb6cd2c9172788bc7486462
+  script_sha256: 43f27ed7d911b0e2753fc5eda5e10b8d622f49e8d7089c9c0d6d8257320e535c
+AUDIO_PARA_W4:
+  file: AUDIO_PARA_W4.mp3
+  mime: audio/mpeg
+  duration_sec: 662
+  size_bytes: 15880447
+  sha256: f6678bd30a649bd3637905eeb4654190752672c23bd2a6e2fb3affbcb48d5e3d
+  script_sha256: 20776fe46cb784ed106b33a1b84a5829cdb81c1c87b4fd01908d34fc587c45ec
+AUDIO_PARA_W5:
+  file: AUDIO_PARA_W5.mp3
+  mime: audio/mpeg
+  duration_sec: 650
+  size_bytes: 15610878
+  sha256: cfa7021e99014497726e45112e267661efc987bd5eb19030c5c957baffdf8e33
+  script_sha256: 58524ffeb97e7b03f7e82e60dbbe17c92a0b6522c97fc70a9b72116243fb2b2c
+AUDIO_PARA_W6:
+  file: AUDIO_PARA_W6.mp3
+  mime: audio/mpeg
+  duration_sec: 655
+  size_bytes: 15714571
+  sha256: b3e66ccdbc4465f1625a97e7dbc37842934ce4afafdaac3d8b2bb29a2b5cacea
+  script_sha256: 6640764264acd3aea67ae2c0a7b93d144ad9205cd1b06efc50c1c1ac5abe67b6
+AUDIO_PROCR_W1:
+  file: AUDIO_PROCR_W1.mp3
+  mime: audio/mpeg
+  duration_sec: 559
+  size_bytes: 13429587
+  sha256: 8292318adb24f71a4aed12996d2e00e6320fbbe67497ff6f4df605f25186f435
+  script_sha256: ca1e65503cbe67b007a42476a1ce49fbaee063040e8905af3a6c271606d16284
+AUDIO_PROCR_W2:
+  file: AUDIO_PROCR_W2.mp3
+  mime: audio/mpeg
+  duration_sec: 512
+  size_bytes: 12281025
+  sha256: 46eb91b9379c462101e46d903e371f623abff726ed3b4b42952998100e685a9b
+  script_sha256: 34450720d8bf72426036b2b2e1bccb3f1074489a74fee747ae2f642bf9b1fc9e
+AUDIO_PROCR_W3:
+  file: AUDIO_PROCR_W3.mp3
+  mime: audio/mpeg
+  duration_sec: 513
+  size_bytes: 12305224
+  sha256: 36749959e76286fa17aecaa0f4d01dc1a9ca3561fb916d79c280431af273dce2
+  script_sha256: 6cea2cd956cb00e1f42ae61a3fa554ee962f52268b45dbb055a87f1a50e0097e
+AUDIO_PROCR_W4:
+  file: AUDIO_PROCR_W4.mp3
+  mime: audio/mpeg
+  duration_sec: 538
+  size_bytes: 12911176
+  sha256: 94b4b9b25710fcd02b9b1d8ccbefa9961916aabcea32b9242d8c6e7fc8dee708
+  script_sha256: bc7fbb56ba30f69b881a494e6f1ac4215f2ba067161ea56c5bcbf394ab4cc193
+AUDIO_PROCR_W5:
+  file: AUDIO_PROCR_W5.mp3
+  mime: audio/mpeg
+  duration_sec: 520
+  size_bytes: 12493593
+  sha256: 4973884945a3394a4cb0e73a47bbf03cc1145db280e49835f81b9b987d9fffb2
+  script_sha256: a4cc0d163462e14155a170f97c9ee17c890ccf4723d3128544828890880681a9
+AUDIO_PROCR_W6:
+  file: AUDIO_PROCR_W6.mp3
+  mime: audio/mpeg
+  duration_sec: 876
+  size_bytes: 21017812
+  sha256: 0691225df7bfd3f0e64510ea29d4dba9f4ac138ef3cc231f87c34d1c42ed7bb6
+  script_sha256: 8e2c59e85511130b95b0435daf2c60265a445fb8e22207e16e6252ff3b248c04
+AUDIO_REAL_W1:
+  file: AUDIO_REAL_W1.mp3
+  mime: audio/mpeg
+  duration_sec: 827
+  size_bytes: 19860613
+  sha256: a2898980626754986a8732625b86ddd37ffed9bcc108014b3833784b4f1a3624
+  script_sha256: a0793a9002e989c551983776e7487c033a7032821342686a271d364f71d1a13a
+AUDIO_REAL_W2:
+  file: AUDIO_REAL_W2.mp3
+  mime: audio/mpeg
+  duration_sec: 684
+  size_bytes: 16411534
+  sha256: cc3088bcab10d74a8dd9649352c6f50c1f9a7ef8ca68fb3cfcb24798b5700a04
+  script_sha256: 6665ee669c49a5ba431e9a6614e910be338e25bc015a1c1d18b3875635ba001f
+AUDIO_REAL_W3:
+  file: AUDIO_REAL_W3.mp3
+  mime: audio/mpeg
+  duration_sec: 658
+  size_bytes: 15790616
+  sha256: 8a40b839199fbf63b8277ccf2cd93a1367eaf153283410b4a563e7c7ecd2ee1d
+  script_sha256: 3dcd24f2cee240c025949804b1225e36130792932c7eeb59f9a52d5aacf6c3ae
+AUDIO_REAL_W4:
+  file: AUDIO_REAL_W4.mp3
+  mime: audio/mpeg
+  duration_sec: 704
+  size_bytes: 16909212
+  sha256: e5593b6c5226cbe95f863f3a497f184242c33242aff442214e41f847f6675903
+  script_sha256: 4dd4f7676ce8ba7d50de5f7306a17876dfdb020dcabb8470b91481eeb62bca02
+AUDIO_REAL_W5:
+  file: AUDIO_REAL_W5.mp3
+  mime: audio/mpeg
+  duration_sec: 639
+  size_bytes: 15348845
+  sha256: c68b033af336a7554d47002170702123f9c2316bd9041409aab7195e4b1a7d7c
+  script_sha256: f7afa64b8e5a780bf4012edee631ed615212d6f39470877ab69564d0d6bd840d
+AUDIO_REAL_W6:
+  file: AUDIO_REAL_W6.mp3
+  mime: audio/mpeg
+  duration_sec: 669
+  size_bytes: 16056711
+  sha256: 9859ecc289c6d1c39a90110596e807acb420b6e8431b6d38df02ad3957b230ab
+  script_sha256: 206ecdcda2eeaadb84c4575a2638f645830a978a41e7586559166fdfa6d9d5ea
+AUDIO_RIGHT_W1:
+  file: AUDIO_RIGHT_W1.mp3
+  mime: audio/mpeg
+  duration_sec: 722
+  size_bytes: 17331956
+  sha256: 2cc84dc359952e15f94428ccf96b87ec75ebe7613db4e90d6260a770d1366235
+  script_sha256: 369a41783b222a9096e2bca3a54fe261ef44aac75224796d8df28b4c6a062494
+AUDIO_RIGHT_W2:
+  file: AUDIO_RIGHT_W2.mp3
+  mime: audio/mpeg
+  duration_sec: 666
+  size_bytes: 15979526
+  sha256: 81d7b310969675deff70852196b9bd3c5b7824b11d676cb86b910f846603d99a
+  script_sha256: 777b14e6a5e3e5ee7bf793e0f0476ad01004c6fbbd6315afeccebdfb3ee673c4
+AUDIO_RIGHT_W3:
+  file: AUDIO_RIGHT_W3.mp3
+  mime: audio/mpeg
+  duration_sec: 666
+  size_bytes: 15992760
+  sha256: cf99c3a16daa9b5364976672767832f9e4f0b3184f67f69e9bf688e3e2550fe7
+  script_sha256: 4de8690f08381a2b454bcb6212c2383823fe44a1b86276981b124b2a89b3b9de
+AUDIO_RIGHT_W4:
+  file: AUDIO_RIGHT_W4.mp3
+  mime: audio/mpeg
+  duration_sec: 680
+  size_bytes: 16322233
+  sha256: 8c937e2a7cba8914c0ae136b2db6f68e824d86c718c6bbb2faf4b8e3dd42b7ca
+  script_sha256: 43da062ef8e28b1e1e08a79b8f7a5803cfe7c08b82c8c27a0d2384213e35aa87
+AUDIO_RIGHT_W5:
+  file: AUDIO_RIGHT_W5.mp3
+  mime: audio/mpeg
+  duration_sec: 669
+  size_bytes: 16053821
+  sha256: f2edd20d072fe7cac8ddc21e4ac8d4354f3a516d1d0336b6f3c7cba42fa9f433
+  script_sha256: 60e4605b98b33677cbab5715b2714bd38123b732926fbb5bbd403b2d1bbaac18
+AUDIO_RIGHT_W6:
+  file: AUDIO_RIGHT_W6.mp3
+  mime: audio/mpeg
+  duration_sec: 725
+  size_bytes: 17407996
+  sha256: d91e67183f0c7afd7e9f27ca353e50380b8a423246643ecc2eabd726c3da98ee
+  script_sha256: b7955a7d04e906ce313f11f26ed7e39d6309e8ba8e0c59ac7523cd27133f59bc
+AUDIO_SELF_W1:
+  file: AUDIO_SELF_W1.mp3
+  mime: audio/mpeg
+  duration_sec: 873
+  size_bytes: 20947506
+  sha256: d82f6ffe3192908dd791bc2627a3b3c16daf39e19b90b66e9e448907fe5e448f
+  script_sha256: 74f00ba8491c07d7f502137ee1b0f7d35ebe582f081eda297ab978039aa2d603
+AUDIO_SELF_W2:
+  file: AUDIO_SELF_W2.mp3
+  mime: audio/mpeg
+  duration_sec: 804
+  size_bytes: 19297261
+  sha256: 1db45dcb052afd46f9457f5c414c2ac2e44001b2aad8f00b3fba56ccf4d8edd2
+  script_sha256: 90b3fdec110972ff2a6bbbe5dca441fdb4ad3564683f68c7e73273ef50b45bef
+AUDIO_SELF_W3:
+  file: AUDIO_SELF_W3.mp3
+  mime: audio/mpeg
+  duration_sec: 997
+  size_bytes: 23929454
+  sha256: 7544a4489598453e3f7cb802b59ef438ab05d77ef8db0f86e3e7df2b8160d4f4
+  script_sha256: 9439e42c1aff83f14734fd151c646ab3621652ba9dc63788e528950fabd4df89
+AUDIO_SELF_W4:
+  file: AUDIO_SELF_W4.mp3
+  mime: audio/mpeg
+  duration_sec: 941
+  size_bytes: 22576431
+  sha256: 5873fbf9feb351e8e201ed58eb532bc30bbeddd6edfab0c0fe35ca92d6aa2414
+  script_sha256: d08aa970209ea6216d33cffad7628bf6e2865969ef0124ae9c554a7e18af03dc
+AUDIO_SELF_W5:
+  file: AUDIO_SELF_W5.mp3
+  mime: audio/mpeg
+  duration_sec: 1007
+  size_bytes: 24176612
+  sha256: e1cd55c7a7e4ad26f170b14c27cd4caad70a41a5f567857e3e897cff3028689a
+  script_sha256: b0a9f85c0b785a2c6ab985ae5e2ba935b17515a3f1e80abc294c772dbc96e4b5
+AUDIO_SELF_W6:
+  file: AUDIO_SELF_W6.mp3
+  mime: audio/mpeg
+  duration_sec: 757
+  size_bytes: 18177540
+  sha256: 5627b7aa154f95589a9a15a012b7d22109475240cedca433ce380fe595700079
+  script_sha256: 624a824c16d983ebfe14684d21afaaec2eb64b2deb21e74523700aa71e78df21
+AUDIO_VOPREKI_W1:
+  file: AUDIO_VOPREKI_W1.mp3
+  mime: audio/mpeg
+  duration_sec: 667
+  size_bytes: 16019861
+  sha256: 60437f1e21f75690880e1790613c16981c72f24bf26a543b4b18a7d45443ad6a
+  script_sha256: 15d879791f782620306abe0a457e5fb9a19d57cb3a8d1a4259b53cf667e61ec9
+AUDIO_VOPREKI_W2:
+  file: AUDIO_VOPREKI_W2.mp3
+  mime: audio/mpeg
+  duration_sec: 690
+  size_bytes: 16563608
+  sha256: f6af1c6ab6e1da338278491ac7e1dffd96596741a196884b4ab7604676462bba
+  script_sha256: 581c12aa39777eaebb1dbc4fb9d67cb3f1bd27445ed99044f48421377fa11c3e
+AUDIO_VOPREKI_W3:
+  file: AUDIO_VOPREKI_W3.mp3
+  mime: audio/mpeg
+  duration_sec: 684
+  size_bytes: 16425943
+  sha256: 97c4a09ea297b3fa4363d1c4dc2911c572323bf76f3df4e3eade9390028ab8dd
+  script_sha256: ba0a84c252cb91247a98c115908a9f5a54ff6f94ed94cebb9996a568db1934f4
+AUDIO_VOPREKI_W4:
+  file: AUDIO_VOPREKI_W4.mp3
+  mime: audio/mpeg
+  duration_sec: 737
+  size_bytes: 17701201
+  sha256: abfa34931bf7855982238f11d88c0b55275f0173df9c06727e01eceda948edd1
+  script_sha256: 41fd03ace0ae10c2e3ca02ff9dbbb1a4c3593c1fc1ed1633c65578bb6b221971
+AUDIO_VOPREKI_W5:
+  file: AUDIO_VOPREKI_W5.mp3
+  mime: audio/mpeg
+  duration_sec: 710
+  size_bytes: 17043383
+  sha256: 6c8a96213732217dff76362cb11582e5f9830b7190b29f660626f10fd2510d4e
+  script_sha256: b2e946448f71d34b1c692e5991c1cd4c3a605cc68c32410f149cbfe115639230
+AUDIO_VOPREKI_W6:
+  file: AUDIO_VOPREKI_W6.mp3
+  mime: audio/mpeg
+  duration_sec: 678
+  size_bytes: 16281946
+  sha256: bd4a11752af38ff70a16f219b71301b7d48a1cc0e17af14227becc7fde370358
+  script_sha256: a7ea00d149c152def30868e109b35a7b464c5267ad9c374a7e58922bee479a70
