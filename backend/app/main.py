@@ -13,6 +13,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from app.database import SessionLocal, get_db
 from app import models as m
 from app import programs
+from app.services import life_map, life_map_review, mirror
 from app.dependencies import current_user_id, is_internal, owned_enrollment, require_user_id
 from app.services import (intake as intake_svc, progression, postmodule, identity,
                           settings as settings_svc, finalproduct, audio as audio_svc, i18n,
@@ -44,6 +45,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Mental Club API", version="0.1.0", lifespan=lifespan)
+app.include_router(life_map.router)
+app.include_router(life_map_review.router)
+app.include_router(mirror.router)
 
 
 @app.get("/health")
