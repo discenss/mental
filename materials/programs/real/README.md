@@ -83,3 +83,7 @@ REAL-W1-FINAL.md    → AUDIO_REAL_W1_FINAL.mp3
 
 После записи обновите `duration_sec` и `size_bytes` в `audio_map` в
 `content/modules/real.yaml` — сейчас там значения заглушки у всех 24 записей.
+
+## 21-дневная программа «Зеркало» — REVIEW
+
+- [VERGE_REAL_21_Pilot_REVIEW_V1.md](VERGE_REAL_21_Pilot_REVIEW_V1.md) — авторский материал на ревью; не RELEASE и не рабочий контент.
