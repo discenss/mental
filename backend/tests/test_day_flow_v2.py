@@ -200,7 +200,7 @@ def test_v1_day_unchanged():
     r = client.post("/api/v1/users/resolve", json={"provider": "ios", "provider_user_id": "v1-check"})
     uid = r.json()["user_id"]
     h = _auth(uid)
-    eid = client.post("/api/v1/enroll", json={"module_code": "BOUND"}, headers=h).json()["enrollment_id"]
+    eid = client.post("/api/v1/enroll", json={"module_code": "BOUND_V1"}, headers=h).json()["enrollment_id"]
     b = _steps(eid, h)
     assert b["status"] == "active" and b["schema"] == 1 and "task_steps" not in b
     assert client.get(f"/api/v1/enrollments/{eid}/program-test", headers=h).status_code == 409

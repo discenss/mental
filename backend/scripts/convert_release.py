@@ -29,10 +29,10 @@ from app import content_v2
 from scripts import release_md as R
 
 REPO = Path(__file__).resolve().parents[2]
-RELEASES = REPO / "materials" / "releases" / "2026-11-23"
+RELEASES = REPO / "materials" / "releases" / "2026-12-23"
 OUT_DIR = REPO / "content" / "modules"
 REGISTRY = REPO / "content" / "programs.yaml"
-CONTENT_VERSION = "2.0.0"
+CONTENT_VERSION = "2.0.1"
 
 AGREE5 = ["Совсем нет", "Скорее нет", "Частично", "Скорее да", "Да, уверенно"]
 FREQ5 = ["Ни разу", "Редко", "Иногда", "Часто", "Очень часто"]

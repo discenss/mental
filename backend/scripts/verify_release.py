@@ -18,7 +18,6 @@ from pathlib import Path
 import yaml
 
 REPO = Path(__file__).resolve().parents[2]
-RELEASES = REPO / "materials" / "releases" / "2026-11-23"
 
 # слова служебных меток RELEASE, которых в YAML быть не должно (метка → поле схемы)
 LABEL_WORDS = Counter()
@@ -104,8 +103,10 @@ if __name__ == "__main__":
     codes = [p["code"] for p in reg["programs"] if p.get("weeks") == 6]
     if args.only:
         codes = [c.strip().upper() for c in args.only.split(",")]
+    added_words = 0
     for code in codes:
         lost, extra = compare(code, out_path(code))
+        added_words += sum(extra.values())
         data = yaml.safe_load(out_path(code).read_text(encoding="utf8"))
         miss = missing_lines((REPO / data["source"]["file"]).read_text(encoding="utf8"), data)
         print(f"{code:8} строк источника без пары в YAML: {len(miss)}")
@@ -115,3 +116,5 @@ if __name__ == "__main__":
         if args.show:
             print("   в источнике, нет в YAML:", dict(lost.most_common(40)))
             print("   в YAML, нет в источнике:", dict(extra.most_common(40)))
+    if added_words:
+        sys.exit(f"В YAML найдено слов вне источника: {added_words}")
